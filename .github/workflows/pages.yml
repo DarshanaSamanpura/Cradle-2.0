@@ -30,7 +30,12 @@ jobs:
       - name: Assemble site sources
         run: |
           cp -r docs website/docs
-          cp README.md website/readme.md
+          # README links that only resolve on GitHub: the changelog is a site page,
+          # LICENSE and NOTICE are read on GitHub.
+          sed -e 's#](CHANGELOG.md)#](changelog.md)#g' \
+              -e 's#](LICENSE)#](https://github.com/DarshanaSamanpura/Cradle-2.0/blob/main/LICENSE)#g' \
+              -e 's#](NOTICE)#](https://github.com/DarshanaSamanpura/Cradle-2.0/blob/main/NOTICE)#g' \
+              README.md > website/readme.md
           cp CHANGELOG.md website/changelog.md
           cp CLAUDE.md website/claude.md
       - run: mkdocs build

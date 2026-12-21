@@ -1,57 +1,190 @@
-# Cradle v2.4.0
+# Cradle 2.0
 
-> The cradle every HippoDb agent is born in.
+**Build governed business applications with AI coding agents — and run people and AI
+agents as one organisation.**
 
-Cradle is a starter kit for building **HippoDb agents** — Python agents with persistent
-brain (HippoDb fabric), tool surface, role-driven persona, and a structured business
-requirements document (`AGENT.md`) that Claude Code keeps in sync with code.
+[Documentation](https://darshanasamanpura.github.io/Cradle-2.0/) ·
+[The book (free PDF)](https://darshanasamanpura.github.io/Cradle-2.0/book/) ·
+[Sample app: Garage Desk](https://github.com/DarshanaSamanpura/garage-desk) ·
+[Changelog](CHANGELOG.md) ·
+License: [Apache-2.0](LICENSE)
 
-You declare what the agent **is** in `AGENT.md`. Claude Code grows it into a real,
-runnable, test-green agent — a customer-support agent, a personal research
-assistant, or whatever you need next.
-
-**Documentation site:** <https://darshanasamanpura.github.io/Cradle-2.0/> ·
-**License:** [Apache-2.0](LICENSE)
-
-## Release notes
-
-See [CHANGELOG.md](CHANGELOG.md) for what's new in this version and the full
-version history. If you started
-this project from an older Cradle release and want to catch up, see
-[`docs/guides/UPGRADING-CRADLE.md`](docs/guides/UPGRADING-CRADLE.md) for
-how to use these files to upgrade.
+Current release: **v2.4.0**
 
 ---
 
-## 5-minute quickstart
+## What is Cradle?
 
-**You need:** Node 20, `git`, and **Docker running** — the backend tests start
-a throwaway PostgreSQL through it, and per-user mode needs PostgreSQL to run at
-all. Python is not a prerequisite: `make install` installs `uv`, which downloads
-Python 3.12 itself. No `make` (plain Windows)? Every target has a direct
-command — see [Without make](#without-make).
+Cradle is a **project template**. You start a new application from it, describe what the
+application must do, and an AI coding agent ([Claude Code](https://claude.com/claude-code))
+builds it — inside an architecture that the template enforces, not one the agent invents
+as it goes.
 
-```bash
-# 1. Start a project from a released Cradle — a tag on main, never a branch —
-#    as a fresh repository of its own (projects do not share Cradle's history).
-git clone --depth 1 --branch v2.4.0 https://github.com/DarshanaSamanpura/Cradle-2.0.git my-agent
-cd my-agent && rm -rf .git && git init
+It solves two problems:
 
-# 2. Install deps (uv is installed automatically if missing; creates backend/.venv).
-make install                  # Windows cmd: install.bat
+1. **AI-written code drifts.** An AI coding agent forgets between sessions, fills gaps
+   with guesses and optimises for the request in front of it. Cradle gives it a written
+   specification (`AGENT.md`), rules it must follow (`CLAUDE.md`), and gates it must pass
+   — tests, static analysis and automated audits — so the application stays coherent as
+   it grows.
+2. **AI agents need to work inside a business, safely.** In an application built with
+   Cradle, AI agents hold seats on the organisation chart beside people. They act only
+   through the same permission checks as people, ask for approval when their limits say
+   so, and remember what they learn.
 
-# 3. Run the wizard — per-user by default: fills backend/.env (with a random
-#    JWT secret), role.py's PERSONA and AGENT.md §1, §7 and §10, and names
-#    the Docker stacks after the agent.
-make init
+## What you get
 
-# 4. Check everything is green, then open the project in Claude Code.
-#    The backend suite starts PostgreSQL containers: allow several minutes
-#    (about 15 on Windows with Docker Desktop).
-make check                    # Windows cmd: check.bat
+| | |
+|---|---|
+| **Requirements first** | `AGENT.md` is the application's specification (15 sections). Claude Code interviews you to fill it in, and every later change updates the spec and the code in one commit. |
+| **One gate for every action** | Every capability is declared with `@requires(...)` and a risk class. People and agents both go through the service layer, which is the single place permissions are checked. |
+| **Multi-tenant by design** | Companies, groups, and column- and row-level restrictions, so each person sees only their part. |
+| **AI agents as employees** | Agent seats on the org chart, delegation and limits, an approvals inbox, and work that moves between seats through business events. |
+| **Memory that learns** | Each agent's memory is a [HippoDb](docs/reference/HIPPODB.md) fabric — an associative memory engine — reached through the `hippodb-agent-sdk` package. |
+| **A working web app** | FastAPI backend, React 19 + Vite + Tailwind frontend with login, chat (AG-UI protocol), a Screen Assistant, and 23 UI building blocks for your own screens. |
+| **Quality gates** | 80% backend test coverage is enforced; ruff, mypy, bandit, tsc and eslint run on every change; `make audit` checks 11 platform hardening rules. |
+| **Any model** | Any model LiteLLM supports (Anthropic, OpenAI, Google, xAI, Mistral, Ollama, …), with optional per-message routing between models. |
+
+## How a project is built
+
+```
+ make init  →  interview  →  lock the spec  →  plan  →  build, task by task  →  harden  →  deploy
+ (wizard)     (Claude Code     (AGENT.md        (signed     (code + tests +       (make audit)
+              asks, you         agreed and       off by      static analysis,
+              answer)           committed)       you)        one commit each)
 ```
 
+When you open a fresh project in Claude Code, it reads `AGENT.md`, sees that the
+specification is not written yet, and **interviews you before writing any code** —
+identity, users, domain, capabilities, memory, compliance, integrations and scope.
+Once you agree, it locks the specification, proposes a development plan for you to sign
+off, and then builds one task at a time, each passing the gates before it is committed.
+
+## Quickstart
+
+**You need:**
+
+- `git`, **Node.js 20**, and **Docker** running (the backend tests start a throwaway
+  PostgreSQL in Docker; the app's per-user mode needs PostgreSQL).
+- [Claude Code](https://claude.com/claude-code) to build your application.
+- Python is installed for you: `make install` installs `uv`, which downloads Python 3.12.
+- No `make` (plain Windows)? Every command has a direct equivalent — see
+  [Without make](#without-make).
+
+**Start a project:**
+
+```bash
+# 1. Copy a released Cradle into a new folder, with a fresh git history of its own.
+git clone --depth 1 --branch v2.4.0 https://github.com/DarshanaSamanpura/Cradle-2.0.git my-app
+cd my-app && rm -rf .git && git init
+
+# 2. Install backend and frontend dependencies.
+make install            # Windows cmd: install.bat
+
+# 3. Run the setup wizard: names your product, chooses per-user (accounts and a
+#    database, the default) or single (one shared memory, no accounts), and writes
+#    backend/.env (with a random JWT secret in per-user mode) and the first parts
+#    of AGENT.md.
+make init
+
+# 4. Run every check. The first run takes several minutes (around 15 on Windows).
+make check              # Windows cmd: check.bat
+
+# 5. Open the folder in Claude Code. It will start the requirements interview.
+claude
+```
+
+**Before your agents can think and remember**, fill in `backend/.env`:
+
+- `MODEL` and the matching provider key (for example `ANTHROPIC_API_KEY`). Until a key
+  is set, chat runs on a built-in echo handler, so the app works without a model.
+- `HIPPODB_URL` and `HIPPODB_API_KEY` — the HippoDb memory engine. The hosted engine
+  needs an API key; a local engine does not.
+
+## Running the app
+
+```bash
+make dev                # backend on :8000, frontend on :5173
+# or: start.bat / stop.bat (Windows), ./start.sh / ./stop.sh (Linux, macOS)
+```
+
+Both servers reload as you edit. For a Linux-identical environment, use
+`make docker-dev-up`.
+
+In per-user mode nobody can administer anything until you appoint someone. Register in
+the app, then:
+
+```bash
+make authz-grant EMAIL=you@example.com                    # make yourself the first administrator
+make org-import  EMAIL=you@example.com TEMPLATE=<key>     # import your starting org chart, once
+```
+
+Org chart templates live in `backend/agent/org_templates/`.
+
+## Deploying
+
+Cradle deploys with Docker Compose on **one Linux server**. You need Docker, a
+PostgreSQL 15+ database with the `pgvector` extension (a managed database is easiest),
+and a domain pointing at the server.
+
+```bash
+cp backend/.env.example backend/.env
+# Set at least: APP_ENV=PROD, FABRIC_STRATEGY=per-user, APP_DB_URL, JWT_SECRET
+# (python -c "import secrets; print(secrets.token_hex(32))"), HIPPODB_URL,
+# HIPPODB_API_KEY, MODEL and its provider key, and AUDIT_RETENTION_DAYS.
+DOMAIN=app.example.com docker compose up -d --build
+docker compose ps        # the backend is healthy once the database answers
+
+# Once, after registering in the app:
+docker compose exec backend python -m scripts.authz_grant --email you@example.com
+docker compose exec backend python -m scripts.org_import  --email you@example.com --template <key>
+```
+
+The stack is Caddy (automatic HTTPS; the only service with open ports), the frontend,
+the backend and Redis. The backend refuses to start in production with the placeholder
+JWT secret. Size the database pool with `APP_DB_POOL_SIZE` (concurrent requests +
+`SEAT_WORKERS` + 2). Kubernetes is not supported yet.
+
+## What's in the repository
+
+```
+CLAUDE.md          Rules Claude Code follows in every Cradle project
+AGENT.md           Your application's specification (filled in by the interview)
+STARTER.md         A tour of the repository and where to customise what
+Makefile           Every command (make help lists them)
+backend/           Python 3.12 + FastAPI
+  agent/             the application: services, routes, authorization (authz/),
+                     agent runtime, seats, events, org templates, migrations
+  scripts/           setup wizard, audits, admin and import tools
+  tests/             pytest; fails under 80% coverage of agent/
+frontend/          React 19 + Vite + Tailwind 3: login, chat, Screen Assistant,
+                   UI building blocks (src/components/ui/)
+docs/              guides, reference, Claude Code procedures, decisions, templates
+.claude/           Claude Code commands and skills (frontend design and review)
+deploy/            Caddy configuration for production
+dev_tools/         hippo-ui, a visual browser for HippoDb memory
+docker-compose.yml       production stack
+docker-compose.dev.yml   Linux-identical development stack
+```
+
+## Commands
+
+`make help` lists every command. The ones you will use most:
+
+| Command | What it does |
+|---|---|
+| `make install` | Create the Python environment and install all dependencies |
+| `make init` | Run the setup wizard |
+| `make dev` | Run backend and frontend with hot reload |
+| `make test` | Run the backend tests (fails under 80% coverage) |
+| `make check` | Run every gate: lint, types, security, spec, decisions, frontend, tests, audit |
+| `make audit` | Check the 11 platform hardening rules, including dependency CVEs |
+| `make register-functions` | Regenerate the capability registry after adding `@requires` |
+| `make authz-grant` / `make org-import` | Appoint an administrator / import the org chart |
+| `make docker-up` / `make docker-dev-up` | Production stack / Linux-identical dev stack |
+
 ### Without make
+
 
 The docs name `make` targets. Where `make` is missing, run the command it wraps
 from the repository root (`PY` = `backend/.venv/Scripts/python.exe` on Windows,
@@ -75,172 +208,38 @@ with `../$PY` — shown here from the root as `cd backend && …`):
 | `make hq-sync` / `hq-update` / `cr-pull` | `$PY backend/scripts/hq_report.py` / `… --update` / `… --pull-crs` |
 | `make docker-up` / `docker-down` | `docker compose up -d --build` / `docker compose down` |
 
-### Running the dev servers
 
-```bash
-# Windows:
-start.bat       # boots backend (:8000) + frontend (:5173) in two windows
-stop.bat        # kills whatever's listening on those ports
+The `hq-*` and `cr-pull` commands connect to Luthen HQ, an optional service for tracking
+projects and client change requests; you do not need them to use Cradle.
 
-# Linux / macOS:
-./start.sh      # backgrounds both; PIDs + logs land in .run/
-./stop.sh       # SIGTERMs them by PID, SIGKILL after 5s if needed
-```
+## Upgrading a project
 
-Both backend and frontend run with hot-reload, so edits land immediately.
-Logs are in `.run/{backend,frontend}.log` on Unix; in the spawned terminal
-windows on Windows. `make dev` is the foreground equivalent if you prefer.
+A project made from Cradle has its own git history, so it cannot `git pull` new Cradle
+releases. Instead, bring the new [`CHANGELOG.md`](CHANGELOG.md) into your project and
+follow [`docs/guides/UPGRADING-CRADLE.md`](docs/guides/UPGRADING-CRADLE.md): Claude Code
+applies each release's upgrade steps in order.
 
-When Claude Code starts, it reads `AGENT.md`'s `brd_status` field and
-detects this is a fresh agent. It will **not** jump to writing code.
-Instead it opens an interview:
+## Learn more
 
-> *"I see this is a fresh Hipo Agent. Before I touch any code I'd
-> like to understand what you're building. Tell me in one sentence:
-> what is this agent, and who is it for?"*
-
-The conversation drifts through identity, users, domain, capabilities,
-memory model, compliance limits, integrations, and Phase 1 scope —
-30–60 minutes for a typical agent. Once the picture is coherent, Claude
-proposes a **lock**: it writes the agreed BRD into `AGENT.md` (every
-section, all 15 of them) and commits it with a `Lock BRD` message.
-
-After the lock, every code change updates AGENT.md in lockstep. The
-git history of AGENT.md becomes a free narrative changelog of why your
-agent is what it is.
-
-### After the BRD is locked: the first administrator and the chart
-
-In per-user mode nobody may administer anything until you appoint someone.
-Register in the app, then:
-
-```bash
-make authz-grant EMAIL=you@example.com            # the first administrator
-#   several client organisations? once per tenant: TENANT="Garage A"; they invite the rest
-make org-import EMAIL=you@example.com TEMPLATE=<key>  # the starting org chart, once
-```
-
-The development plan Claude Code writes takes it from there — role groups,
-agent seats, the models, the screens (`docs/templates/development-plan-template.md`).
-
-## Deploying
-
-One Linux server with Docker, a PostgreSQL 15+ database with the pgvector extension, which you manage (a managed
-instance is easiest), and DNS for your domain pointing at the server.
-
-```bash
-cp backend/.env.example backend/.env
-# In backend/.env set at least:
-#   APP_ENV=PROD  FABRIC_STRATEGY=per-user  APP_DB_URL=postgresql://…
-#   JWT_SECRET=<python -c "import secrets; print(secrets.token_hex(32))">
-#   HIPPODB_URL / HIPPODB_API_KEY, the LLM provider key and the models (AGENT.md §7)
-#   AUDIT_RETENTION_DAYS from AGENT.md §10
-DOMAIN=agent.example.com docker compose up -d --build
-docker compose ps                                  # backend healthy = database reachable
-
-# Once, after registering in the app:
-docker compose exec backend python -m scripts.authz_grant --email you@example.com
-docker compose exec backend python -m scripts.org_import --email you@example.com --template <key>
-```
-
-`docker-compose.yml` runs Caddy (automatic TLS on 80/443), the frontend, the
-backend (two workers; `WEB_CONCURRENCY` changes it) and Redis for the event bus;
-only Caddy publishes ports. The backend refuses to start outside `APP_ENV=LOCAL`
-with the placeholder JWT secret, and its health check (`/api/health/ready`)
-fails while the database does not answer. Size the database pool with
-`APP_DB_POOL_SIZE` (concurrent requests + `SEAT_WORKERS` + 2). Kubernetes is not
-supported yet (`k8s/README.md`).
-
-## What's in this repo
-
-Cradle's top-level layout: backend, frontend, k8s, docs as siblings. The
-agent lives **inside the backend**.
-
-```
-my-agent/
-├── CLAUDE.md          ← AI-facing: how HippoDb agents work, locked decisions, BRD workflow
-├── AGENT.md           ← The Business Requirements Document. Source of truth.
-├── STARTER.md         ← Human-facing: where to customize what
-├── README.md          ← This file
-├── Makefile           ← install / init / dev / test / seed / docker
-├── docker-compose.yml ← Local stack (Phase 6)
-│
-├── .claude/
-│   └── commands/      ← Slash commands: /frontend-component, /frontend-debug,
-│                          /frontend-refactor, /frontend-review
-│
-├── backend/           ← Python — agent + supporting code
-│   ├── agent/         ←   role, tools, seed, server (the agent itself)
-│   ├── scripts/       ←   init wizard, seed loader
-│   ├── tests/         ←   80% coverage gate enforced here
-│   ├── pyproject.toml
-│   └── .env.example
-│
-├── frontend/          ← Vite + React + Tailwind chat UI
-│   ├── src/
-│   │   └── components/ui/  ← 21 shared primitives (Button, Input, Dialog, …)
-│   └── .claude/workflows/  ← Playbook workflows for features, bugs, PRs, perf
-│
-├── dev_tools/         ← Standalone dev tooling, not part of the shipped agent
-│   └── hippo-ui/      ←   Visual browser for the HippoDb memory fabric
-│
-├── k8s/               ← Kubernetes manifests
-└── docs/              ← HippoDb explainer, prompt cookbook, anti-patterns
-```
-
-## The Cradle workflow
-
-1. **Declare the agent** in `AGENT.md` — identity, purpose, capabilities, architecture.
-2. **Open Claude Code.** It reads `CLAUDE.md` (platform rules) + `AGENT.md` (your spec)
-   and walks you through the 🔴 Open Questions.
-3. **Code follows the doc.** When you change behavior, `AGENT.md` updates first; the
-   code change ships in the same commit.
-4. **80% coverage is mandatory.** `make test` fails under 80% on agent code. No
-   exceptions. (Frontend has its own threshold — see `frontend/`.)
-5. **Static analysis is a per-sub-task gate.** Every modified file runs through
-   ruff → mypy → bandit (Python) or tsc → eslint (TypeScript) before tests are written.
-6. **Harden before first ship.** At the end of Phase 1, run `make audit` — it checks
-   eleven platform mandates including chat-stream wiring, auth coverage, LLM routing,
-   dependency CVEs and the authorization invariants. Fix all failures before `make dev`.
-7. **If you lose the code, AGENT.md lets you rebuild it.** Tier-2 reconstruction:
-   structure and intent are recoverable; prompt strings are functionally equivalent
-   but not character-identical.
-
-## Client requests
-
-Once a BRD is locked, a client-approved change to it (a **Client Request**,
-raised through Luthen Analyst and forwarded by Luthen HQ once accepted)
-arrives via `make cr-pull` into `docs/client-requests/`, ready for Claude
-Code to intake. See `docs/protocols/CLIENT-REQUEST-INTAKE.md` for the procedure and
-`docs/reference/CLIENT-REQUESTS.md` for the register grammar and tag rules.
-
-## Why a BRD?
-
-Most agents fail because their purpose is implicit. AGENT.md forces clarity early
-and stays the source of truth as the agent evolves. Git history of AGENT.md
-becomes a free narrative changelog of why the agent is what it is.
-
-## Where to read more
-
-- **[`docs/cradle-overview.html`](./docs/cradle-overview.html)** — single-page visual reference for the whole platform (`xdg-open docs/cradle-overview.html`)
-- **[`STARTER.md`](./STARTER.md)** — repo structure tour + customization map
-- **[`CLAUDE.md`](./CLAUDE.md)** — what AI assistants need to know about HippoDb agents (locked decisions, BRD workflow, anti-patterns)
-- **[`AGENT.md`](./AGENT.md)** — *your* agent's BRD; the file you'll edit most
-- **[`docs/reference/HIPPODB.md`](./docs/reference/HIPPODB.md)** — fabric / seed / concepts primer
-- **[`docs/guides/PROMPT-COOKBOOK.md`](./docs/guides/PROMPT-COOKBOOK.md)** — Claude Code recipes for common tasks
-- **[`docs/protocols/LLM-ROUTING.md`](./docs/protocols/LLM-ROUTING.md)** — multi-model routing setup and `.env` configuration
-- **[`docs/reference/STATIC-ANALYSIS-OVERVIEW.md`](./docs/reference/STATIC-ANALYSIS-OVERVIEW.md)** — SAST + SCA pipeline explained
-- **[`docs/protocols/HARDENING-TASKS.md`](./docs/protocols/HARDENING-TASKS.md)** — all 11 platform hardening mandates checked by `make audit`
-- **[`docs/guides/VOICE-FEATURES.md`](./docs/guides/VOICE-FEATURES.md)** — developer's guide to xAI/Grok voice APIs (Voice Agent, TTS, STT, Ephemeral Tokens) and which one to use for a spoken-interface feature
-- **[`dev_tools/README.md`](./dev_tools/README.md)** — standalone developer tooling index (currently: `hippo-ui`, a visual browser for the HippoDb memory fabric)
+- **[Documentation site](https://darshanasamanpura.github.io/Cradle-2.0/)** — every guide
+  and reference below, searchable.
+- **[One-page visual overview](docs/cradle-overview.html)** of the whole platform.
+- [HippoDb primer](docs/reference/HIPPODB.md) · [Authorization](docs/reference/AUTHORIZATION.md) ·
+  [Virtual employees](docs/reference/VIRTUAL-EMPLOYEES.md) ·
+  [Event-driven work](docs/reference/EVENT-DRIVEN-WORK.md) ·
+  [Agent runtime](docs/reference/AGENT-RUNTIME.md)
+- [Backend recipes](docs/guides/BACKEND-RECIPES.md) ·
+  [Prompt cookbook](docs/guides/PROMPT-COOKBOOK.md) ·
+  [Model routing](docs/protocols/LLM-ROUTING.md) ·
+  [Hardening rules](docs/protocols/HARDENING-TASKS.md)
 
 ## The book
 
 *Architecting AI-Native Business Applications with Cradle 2* by Darshana Samanpura
-explains this architecture end to end, using **[Garage Desk](https://github.com/DarshanaSamanpura/garage-desk)**
-— the sample application built with Cradle — as its running example.
+explains the whole architecture, chapter by chapter, using
+[Garage Desk](https://github.com/DarshanaSamanpura/garage-desk) as its running example.
 [Download the PDF](https://darshanasamanpura.github.io/Cradle-2.0/assets/cradle-2-architecture.pdf)
-(free, 329 pages) or read about it on the [book page](https://darshanasamanpura.github.io/Cradle-2.0/book/).
+(free, 329 pages).
 
 ## License
 
