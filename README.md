@@ -237,8 +237,8 @@ becomes a free narrative changelog of why the agent is what it is.
 ## The book
 
 *Architecting AI-Native Business Applications with Cradle 2* by Darshana Samanpura
-explains this architecture end to end, using **Garage Desk** — a sample application
-that will be published in its own repository — as its running example. It is being
+explains this architecture end to end, using **[Garage Desk](https://github.com/DarshanaSamanpura/garage-desk)** — the sample
+application built with Cradle — as its running example. It is being
 prepared for public release; see the [book page](https://darshanasamanpura.github.io/Cradle-2.0/book/).
 
 ## License
