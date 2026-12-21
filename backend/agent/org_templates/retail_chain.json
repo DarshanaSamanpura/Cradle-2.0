@@ -1,0 +1,173 @@
+{
+  "key": "retail_chain",
+  "name": "Retail chain",
+  "version": 2,
+  "description": "A retailer with stores and an online channel: head office buying and merchandising, regional and store management, e-commerce and customer service. Agent seats propose replenishment, watch prices and promotions, and answer customers; pricing decisions, refunds outside policy and staff matters stay with people.",
+  "positions": [
+    {
+      "key": "chief_executive",
+      "title": "Chief Executive",
+      "description": "Runs the business and answers for sales, margin and customers.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets strategy, budgets and the store estate",
+        "Final escalation for commercial decisions"
+      ],
+      "groups": ["executive"]
+    },
+    {
+      "key": "head_of_buying",
+      "title": "Head of Buying and Merchandising",
+      "description": "Owns the range, suppliers, prices and stock plans.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Approves ranges, cost prices and retail prices",
+        "Negotiates with suppliers"
+      ],
+      "groups": ["buying"]
+    },
+    {
+      "key": "replenishment_planning",
+      "title": "Replenishment Planning",
+      "description": "Proposes store and warehouse replenishment orders from sales, stock and supplier lead times.",
+      "reports_to": "head_of_buying",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Forecasts demand per product and store",
+        "Proposes orders within the agreed stock plan",
+        "Sends orders above its limits to the buyer"
+      ]
+    },
+    {
+      "key": "price_and_promotion_watch",
+      "title": "Price and Promotion Watch",
+      "description": "Watches that prices and promotions on shelf, online and at the till match what was approved, and that promotions start and end on time.",
+      "reports_to": "head_of_buying",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Compares till, online and planned prices",
+        "Alerts on promotions that failed to start or end",
+        "Never changes a price"
+      ]
+    },
+    {
+      "key": "supplier_chasing",
+      "title": "Supplier Chasing",
+      "description": "Chases suppliers for late deliveries, missing confirmations and outstanding credit notes.",
+      "reports_to": "head_of_buying",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Follows up unconfirmed and late purchase orders",
+        "Records new delivery dates and warns stores affected"
+      ]
+    },
+    {
+      "key": "regional_manager",
+      "title": "Regional Manager",
+      "description": "Runs a group of stores. Import this branch once per region.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Store performance, standards and store managers",
+        "Approves store staffing budgets"
+      ],
+      "groups": ["store_operations"]
+    },
+    {
+      "key": "store_manager",
+      "title": "Store Manager",
+      "description": "Runs one store: its team, sales, stock and customers.",
+      "reports_to": "regional_manager",
+      "responsibilities": [
+        "Rota, stock counts and store standards",
+        "Refunds and complaints within policy"
+      ],
+      "groups": ["store_management"]
+    },
+    {
+      "key": "store_task_coordination",
+      "title": "Store Task Coordination",
+      "description": "Turns head office instructions — price changes, promotions, recalls, planograms — into a store task list and follows up until each is confirmed done.",
+      "reports_to": "store_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Lists the store's tasks with deadlines",
+        "Reminds the team and reports what is not done to the Store Manager"
+      ]
+    },
+    {
+      "key": "head_of_ecommerce",
+      "title": "Head of E-commerce",
+      "description": "Runs the online store, its fulfilment and digital marketing.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Online range, content and conversion",
+        "Fulfilment partners and delivery promises"
+      ],
+      "groups": ["ecommerce"]
+    },
+    {
+      "key": "customer_service_manager",
+      "title": "Customer Service Manager",
+      "description": "Answers for customers' questions, complaints, returns and refunds across stores and online.",
+      "reports_to": "head_of_ecommerce",
+      "responsibilities": [
+        "Decides refunds and goodwill outside policy",
+        "Handles escalated complaints"
+      ],
+      "groups": ["customer_service"]
+    },
+    {
+      "key": "customer_service_desk",
+      "title": "Customer Service Desk",
+      "description": "Answers customers by chat, email and phone: order status, returns within policy, product and store questions.",
+      "reports_to": "customer_service_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Answers from the order, product and policy records",
+        "Arranges returns and refunds within policy",
+        "Passes anything outside policy to the Customer Service Manager"
+      ]
+    },
+    {
+      "key": "finance_manager",
+      "title": "Finance Manager",
+      "description": "Runs the books, supplier payments and store cash.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Supplier payment runs",
+        "Cash and card reconciliation across stores"
+      ],
+      "groups": ["finance"]
+    },
+    {
+      "key": "takings_reconciliation",
+      "title": "Takings Reconciliation",
+      "description": "Reconciles each store's till takings with banking and card settlements, and lists every difference.",
+      "reports_to": "finance_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches till totals, cash deposits and card settlements per store and day",
+        "Sends unexplained differences to the Finance Manager and the store"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the retail chain: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "chief_executive",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

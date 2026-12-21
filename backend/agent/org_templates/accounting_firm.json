@@ -1,0 +1,175 @@
+{
+  "key": "accounting_firm",
+  "name": "Accounting firm",
+  "version": 2,
+  "description": "A practice serving small and mid-sized clients: client service, bookkeeping, tax and payroll bureau work. Agent seats collect documents, reconcile and chase deadlines; advice, judgements and signing off returns stay with qualified people.",
+  "positions": [
+    {
+      "key": "managing_partner",
+      "title": "Managing Partner",
+      "description": "Runs the practice and answers for the quality of its work and its professional standing.",
+      "reports_to": null,
+      "responsibilities": [
+        "Accepts and ends client engagements",
+        "Final sign-off on anything the partners escalate"
+      ],
+      "groups": ["partners"]
+    },
+    {
+      "key": "client_services_partner",
+      "title": "Client Services Partner",
+      "description": "Owns the client portfolio and answers for each client getting the right service on time.",
+      "reports_to": "managing_partner",
+      "responsibilities": [
+        "Reviews and signs off client deliverables",
+        "Agrees fees and scope with clients"
+      ],
+      "groups": ["partners", "client_services"]
+    },
+    {
+      "key": "client_manager",
+      "title": "Client Manager",
+      "description": "Manages a group of clients day to day: their deadlines, questions and the team doing their work.",
+      "reports_to": "client_services_partner",
+      "responsibilities": [
+        "Plans each client's work against statutory deadlines",
+        "Answers client questions and escalates advice to the partner"
+      ],
+      "groups": ["client_services"]
+    },
+    {
+      "key": "document_intake",
+      "title": "Document Intake",
+      "description": "Receives clients' documents — bank statements, receipts, invoices, payslips — by email, upload and portal, files each to the right client and period, and lists what is missing.",
+      "reports_to": "client_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Files each document to its client, period and type",
+        "Keeps a per-client list of what is still outstanding",
+        "Sends unreadable or ambiguous documents to the Client Manager"
+      ]
+    },
+    {
+      "key": "deadline_chasing",
+      "title": "Deadline Chasing",
+      "description": "Chases clients for the records and approvals each deadline needs, early enough that nothing is filed late.",
+      "reports_to": "client_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Sends each client a list of what is needed and by when",
+        "Follows up on a schedule and records every reply",
+        "Raises an inbox item when a deadline is at risk"
+      ]
+    },
+    {
+      "key": "bookkeeping_lead",
+      "title": "Bookkeeping Lead",
+      "description": "Runs bookkeeping for clients and answers for their books being complete and reconciled each month.",
+      "reports_to": "client_services_partner",
+      "responsibilities": [
+        "Reviews monthly reconciliations and management accounts",
+        "Decides how unusual transactions are treated"
+      ],
+      "groups": ["bookkeeping"]
+    },
+    {
+      "key": "bank_reconciliation",
+      "title": "Bank Reconciliation",
+      "description": "Reconciles clients' bank transactions with their books, and proposes how unmatched items should be coded.",
+      "reports_to": "bookkeeping_lead",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches bank lines to invoices, receipts and transfers",
+        "Proposes codings for unmatched lines, with reasons",
+        "Never posts a journal the Bookkeeping Lead has not approved"
+      ]
+    },
+    {
+      "key": "tax_manager",
+      "title": "Tax Manager",
+      "description": "Prepares and reviews tax returns and answers for them being right and filed on time.",
+      "reports_to": "managing_partner",
+      "responsibilities": [
+        "Reviews returns and computations",
+        "Gives tax advice and signs off filings"
+      ],
+      "groups": ["tax"]
+    },
+    {
+      "key": "return_preparation",
+      "title": "Return Preparation",
+      "description": "Assembles the figures and supporting schedules a return needs from the client's books, ready for the Tax Manager's review.",
+      "reports_to": "tax_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Builds draft schedules from the reconciled books",
+        "Lists every figure it could not support from a document",
+        "Never files a return"
+      ]
+    },
+    {
+      "key": "payroll_bureau_manager",
+      "title": "Payroll Bureau Manager",
+      "description": "Runs payroll for clients and answers for employees being paid correctly and on time.",
+      "reports_to": "managing_partner",
+      "responsibilities": [
+        "Approves each client's payroll run",
+        "Handles starters, leavers and statutory changes"
+      ],
+      "groups": ["payroll_bureau"]
+    },
+    {
+      "key": "payroll_input_checking",
+      "title": "Payroll Input Checking",
+      "description": "Checks each client's payroll inputs — hours, starters, leavers, changes — against last period and the client's records before the run.",
+      "reports_to": "payroll_bureau_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Compares inputs with the previous period and flags unusual changes",
+        "Asks the client to confirm anything missing or unexplained"
+      ]
+    },
+    {
+      "key": "practice_manager",
+      "title": "Practice Manager",
+      "description": "Runs the firm's own operations: billing, engagement letters, staff and systems.",
+      "reports_to": "managing_partner",
+      "responsibilities": [
+        "Billing and the firm's own collections",
+        "Engagement letters and client onboarding checks"
+      ],
+      "groups": ["practice_management"]
+    },
+    {
+      "key": "client_onboarding",
+      "title": "Client Onboarding",
+      "description": "Collects what a new client must provide — identity and ownership documents, prior returns, authorisations — and tracks onboarding to completion.",
+      "reports_to": "practice_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Requests and files onboarding documents",
+        "Lists gaps in identity and ownership checks for the Practice Manager",
+        "Never decides whether a client is accepted"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the accounting firm: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "managing_partner",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

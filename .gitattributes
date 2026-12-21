@@ -1,0 +1,24 @@
+# Line endings: LF in the repository and in every checkout, Windows included,
+# so tests, generated patches, Docker images and shell scripts behave the same
+# everywhere. Without this, core.autocrlf=true gave Windows checkouts CRLF files
+# that the patch tooling read as local edits (readiness Phase A, Major Task 6).
+* text=auto eol=lf
+
+# Windows scripts keep CRLF — cmd.exe misreads labels in LF batch files.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary — never converted or merged as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary

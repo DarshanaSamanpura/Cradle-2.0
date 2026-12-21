@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cradle Design Systems — Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=Plus+Jakarta+Sans:wght@400;500;600&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&family=Outfit:wght@300;400;500;600;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700&family=Bebas+Neue&family=Barlow:wght@300;400;500&family=Anton&family=Space+Mono:wght@400;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #EDEBE4;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── LAYOUT ── */
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── SIDEBAR ── */
+    .panel {
+      width: 240px;
+      flex-shrink: 0;
+      background: #1C1C1E;
+      color: #F5F5F5;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel-logo { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #666; }
+    .panel-title { font-size: 16px; font-weight: 700; color: #F5F5F5; margin-top: 6px; line-height: 1.2; }
+    .panel-sub { font-size: 11px; color: #666; line-height: 1.5; margin-top: 4px; }
+
+    .section-label {
+      font-size: 9px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #555; border-top: 1px solid #2A2A2A; padding-top: 10px; margin-top: 2px;
+    }
+
+    /* Preset buttons */
+    .preset-list { display: flex; flex-direction: column; gap: 3px; }
+    .preset-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border: 1px solid #2A2A2A; border-radius: 5px;
+      background: transparent; color: #CCC; font-size: 12px; cursor: pointer;
+      transition: all 120ms ease; text-align: left; width: 100%;
+    }
+    .preset-btn:hover { border-color: #444; background: #252525; color: #F5F5F5; }
+    .preset-btn.active { border-color: #C8FF00; color: #C8FF00; background: rgba(200,255,0,0.05); }
+    .preset-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Dynamic customise section — hidden when "all" */
+    .customise-section {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .customise-section.visible { display: flex; }
+
+    .control-row { display: flex; flex-direction: column; gap: 5px; }
+    .control-label { display: flex; justify-content: space-between; font-size: 11px; color: #CCC; }
+    .control-label span:last-child { font-family: 'JetBrains Mono', monospace; color: #C8FF00; font-size: 10px; }
+    input[type="range"] { width: 100%; accent-color: #C8FF00; cursor: pointer; }
+
+    .color-row { display: flex; align-items: center; gap: 8px; }
+    .color-row label { font-size: 11px; color: #CCC; flex: 1; }
+    input[type="color"] {
+      width: 32px; height: 24px; border: 1px solid #333; border-radius: 4px;
+      background: none; cursor: pointer; padding: 2px;
+    }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+    .toggle-row label { font-size: 11px; color: #CCC; }
+    .toggle { position: relative; width: 32px; height: 18px; cursor: pointer; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: #444; border-radius: 18px; transition: 200ms; }
+    .toggle-slider::before { content: ''; position: absolute; width: 12px; height: 12px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: 200ms; }
+    .toggle input:checked + .toggle-slider { background: #C8FF00; }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(14px); background: #0A0A0A; }
+
+    .prompt-box {
+      background: #111; border: 1px solid #2A2A2A; border-radius: 5px;
+      padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #AAA; line-height: 1.6;
+    }
+    .prompt-box strong { color: #C8FF00; }
+    .prompt-hint { font-size: 10px; color: #555; line-height: 1.5; margin-top: 4px; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; padding: 32px 28px; overflow: auto; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-size: 24px; font-weight: 700; color: #111; }
+    .page-header p { font-size: 13px; color: #666; margin-top: 5px; max-width: 520px; line-height: 1.6; }
+
+    /* ── GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1200px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 800px)  { .grid { grid-template-columns: 1fr; } }
+
+    /* ── CARD SHELL ── */
+    .ds-card {
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.10);
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 350ms ease-out, transform 350ms ease-out, box-shadow 200ms;
+    }
+    .ds-card.visible { opacity: 1; transform: translateY(0); }
+    .ds-card.focused { box-shadow: 0 0 0 3px #C8FF00, 0 4px 20px rgba(0,0,0,0.15); grid-column: 1 / -1; }
+
+    .card-label { padding: 9px 16px; display: flex; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.08); }
+    .preset-name { font-size: 10px; font-weight: 600; letter-spacing: 0.10em; text-transform: uppercase; }
+    .preset-file { font-size: 10px; font-family: 'JetBrains Mono', monospace; margin-left: auto; opacity: 0.45; }
+    .ds-preview { padding: 20px 18px; }
+
+    /* no-motion */
+    body.no-motion * { transition: none !important; animation: none !important; }
+
+    /* ── 1. MINIMAL ── */
+    .minimal { --acc: #111; --acc-h: #333; --rad: 2px; }
+    .minimal .card-label { background: #F5F5F5; }
+    .minimal .preset-name { color: #444; }
+    .minimal .ds-preview { background: #FAFAFA; }
+    .minimal .a-name { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 18px; color: #111; margin-bottom: 2px; }
+    .minimal .a-sub { font-family: 'DM Sans', sans-serif; font-size: 10px; font-weight: 300; color: #888; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 14px; }
+    .minimal .msg { border-bottom: 1px solid #E8E8E8; padding: 8px 0; }
+    .minimal .msg .who { font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #888; margin-bottom: 3px; }
+    .minimal .msg .txt { font-family: 'DM Sans', sans-serif; font-size: 12px; line-height: 1.6; font-weight: 300; color: #111; }
+    .minimal .row { display: flex; gap: 5px; margin-top: 12px; }
+    .minimal .inp { flex: 1; padding: 7px 9px; border: 1px solid #E8E8E8; border-radius: var(--rad); font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 300; color: #111; background: #fff; outline: none; transition: border-color 150ms; }
+    .minimal .inp:focus { border-color: var(--acc); }
+    .minimal .btn { padding: 7px 13px; background: var(--acc); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 10px; font-weight: 500; border: none; border-radius: var(--rad); cursor: pointer; transition: background 150ms; }
+    .minimal .btn:hover { background: var(--acc-h); }
+    .minimal .tags { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .minimal .tag { font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #888; border: 1px solid #E8E8E8; border-radius: var(--rad); padding: 2px 6px; transition: border-color 150ms; }
+    .minimal .tag:hover { border-color: #111; color: #111; }
+
+    /* ── 2. WARM ── */
+    .warm { --acc: #C1440E; --acc-h: #9E3509; --acc-l: #FDE8DC; --rad: 8px; --rad-lg: 16px; }
+    .warm .card-label { background: #FDF4EB; }
+    .warm .preset-name { color: #7A4828; }
+    .warm .ds-preview { background: #FDF8F0; }
+    .warm .a-name { font-family: 'Fraunces', serif; font-weight: 600; font-size: 18px; color: #2C1A0E; margin-bottom: 2px; }
+    .warm .a-sub { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: #9A7E66; margin-bottom: 14px; }
+    .warm .chat-r { display: flex; gap: 7px; margin-bottom: 8px; }
+    .warm .av { width: 26px; height: 26px; border-radius: 50%; background: var(--acc-l); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .warm .av span { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 8px; font-weight: 600; color: var(--acc); }
+    .warm .bub { background: #fff; border: 1px solid #EAD9C4; border-radius: var(--rad-lg); border-top-left-radius: 4px; padding: 8px 12px; box-shadow: 0 1px 3px rgba(44,26,14,.08); transition: box-shadow 220ms; }
+    .warm .bub:hover { box-shadow: 0 4px 12px rgba(44,26,14,.12); }
+    .warm .bub p { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; line-height: 1.65; color: #2C1A0E; }
+    .warm .row { display: flex; gap: 7px; margin-top: 12px; }
+    .warm .inp { flex: 1; padding: 8px 11px; border: 2px solid #EAD9C4; border-radius: var(--rad); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; color: #2C1A0E; background: #fff; outline: none; transition: border-color 220ms; }
+    .warm .inp:focus { border-color: var(--acc); }
+    .warm .btn { padding: 8px 14px; background: var(--acc); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 600; border: none; border-radius: var(--rad); cursor: pointer; transition: all 220ms cubic-bezier(0.34,1.56,0.64,1); }
+    .warm .btn:hover { background: var(--acc-h); transform: translateY(-2px); }
+    .warm .btn:active { transform: scale(.97); }
+    .warm .tags { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .warm .tag { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 500; color: var(--acc); background: var(--acc-l); border-radius: 9999px; padding: 2px 9px; transition: all 220ms; }
+    .warm .tag:hover { transform: scale(1.04); }
+
+    /* ── 3. BOLD (terminal-core) ── */
+    .bold { --acc: #C8FF00; --acc-fg: #0A0A0A; }
+    .bold .card-label { background: #111; border-bottom-color: #222; }
+    .bold .preset-name { color: #888; }
+    .bold .preset-file { color: #444; }
+    .bold .ds-preview { background: #0A0A0A; }
+    .bold .a-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: .05em; color: #F0F0F0; margin-bottom: 2px; }
+    .bold .a-sub { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--acc); letter-spacing: .06em; margin-bottom: 14px; }
+    .bold .msg { border-left: 3px solid var(--acc); padding: 6px 0 6px 9px; margin-bottom: 9px; transition: border-color 100ms; }
+    .bold .msg:hover { border-color: #fff; }
+    .bold .who { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--acc); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 3px; }
+    .bold .txt { font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.65; color: #F0F0F0; }
+    .bold .row { display: flex; gap: 5px; margin-top: 12px; }
+    .bold .inp { flex: 1; padding: 7px 9px; background: #141414; border: 2px solid #2A2A2A; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #F0F0F0; outline: none; transition: border-color 100ms; }
+    .bold .inp:focus { border-color: var(--acc); }
+    .bold .btn { padding: 7px 12px; background: var(--acc); color: var(--acc-fg); font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; border: 2px solid var(--acc); box-shadow: 3px 3px 0 var(--acc); cursor: pointer; transition: all 100ms ease-in; }
+    .bold .btn:hover { box-shadow: 5px 5px 0 var(--acc); }
+    .bold .btn:active { transform: translate(3px,3px); box-shadow: none; }
+    .bold .tags { margin-top: 10px; display: flex; gap: 4px; flex-wrap: wrap; }
+    .bold .tag { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--acc-fg); background: var(--acc); padding: 2px 5px; transition: all 100ms; }
+    .bold .tag:hover { background: #fff; }
+
+    /* ── 4. DATA-DENSE ── */
+    .data-dense { --acc: #F97316; --acc-h: #EA6C0A; }
+    .data-dense .card-label { background: #111827; border-bottom-color: #1F2937; }
+    .data-dense .preset-name { color: #6B7280; }
+    .data-dense .preset-file { color: #374151; }
+    .data-dense .ds-preview { background: #0D1117; }
+    .data-dense .a-name { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; color: #E6EDF3; letter-spacing: .02em; margin-bottom: 2px; }
+    .data-dense .a-sub { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--acc); letter-spacing: .06em; margin-bottom: 12px; }
+    .data-dense .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .data-dense .metric { background: #161B22; border: 1px solid #30363D; padding: 7px 8px; border-radius: 4px; }
+    .data-dense .metric .m-label { font-family: 'IBM Plex Sans', sans-serif; font-size: 8px; font-weight: 500; color: #7D8590; text-transform: uppercase; letter-spacing: .06em; }
+    .data-dense .metric .m-val { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; color: #E6EDF3; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; }
+    .data-dense .metric .m-delta { font-family: 'IBM Plex Sans', sans-serif; font-size: 9px; color: #3FB950; margin-top: 1px; }
+    .data-dense .msg { border-left: 2px solid var(--acc); padding: 5px 0 5px 8px; margin-bottom: 8px; }
+    .data-dense .who { font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 600; color: var(--acc); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 3px; }
+    .data-dense .txt { font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; line-height: 1.55; color: #E6EDF3; font-weight: 300; }
+    .data-dense .row { display: flex; gap: 5px; margin-top: 10px; }
+    .data-dense .inp { flex: 1; padding: 6px 8px; background: #161B22; border: 1px solid #30363D; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #E6EDF3; outline: none; border-radius: 4px; transition: border-color 100ms; }
+    .data-dense .inp:focus { border-color: var(--acc); }
+    .data-dense .btn { padding: 6px 12px; background: var(--acc); color: #0D1117; font-family: 'IBM Plex Sans', sans-serif; font-size: 11px; font-weight: 500; border: none; border-radius: 4px; cursor: pointer; transition: background 100ms; }
+    .data-dense .btn:hover { background: var(--acc-h); }
+
+    /* ── 5. GLASS ── */
+    .glass { --acc: #6C63FF; --acc-h: #5A52E8; --acc-l: rgba(108,99,255,0.12); --rad: 16px; --rad-lg: 22px; }
+    .glass .card-label { background: rgba(255,255,255,0.7); border-bottom-color: rgba(255,255,255,0.4); }
+    .glass .preset-name { color: #5A5480; }
+    .glass .ds-preview { background: linear-gradient(135deg, #EEF2FF 0%, #F0FDF4 100%); position: relative; }
+    .glass .a-name { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 18px; color: #1E1B4B; margin-bottom: 2px; }
+    .glass .a-sub { font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 300; color: #6E7191; margin-bottom: 14px; }
+    .glass .chat-r { display: flex; gap: 8px; margin-bottom: 8px; }
+    .glass .av { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--acc), #A78BFA); flex-shrink: 0; box-shadow: 0 2px 8px rgba(108,99,255,0.3); }
+    .glass .bub {
+      background: rgba(255,255,255,0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: var(--rad-lg); border-top-left-radius: 4px;
+      padding: 9px 13px;
+      box-shadow: 0 4px 12px rgba(108,99,255,0.08), inset 0 1px 0 rgba(255,255,255,0.6);
+      transition: box-shadow 300ms;
+    }
+    .glass .bub:hover { box-shadow: 0 8px 24px rgba(108,99,255,0.12), inset 0 1px 0 rgba(255,255,255,0.7); }
+    .glass .bub p { font-family: 'Outfit', sans-serif; font-size: 12px; line-height: 1.65; color: #1E1B4B; }
+    .glass .row { display: flex; gap: 7px; margin-top: 12px; }
+    .glass .inp {
+      flex: 1; padding: 9px 13px;
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: var(--rad);
+      font-family: 'Outfit', sans-serif; font-size: 12px; color: #1E1B4B;
+      outline: none; transition: all 300ms ease;
+    }
+    .glass .inp:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-l); }
+    .glass .btn {
+      padding: 9px 16px; background: var(--acc); color: #fff;
+      font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 500;
+      border: none; border-radius: 9999px; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(108,99,255,0.3);
+      transition: all 300ms ease;
+    }
+    .glass .btn:hover { background: var(--acc-h); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(108,99,255,0.35); }
+    .glass .tags { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .glass .tag {
+      font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 500;
+      color: var(--acc); background: var(--acc-l);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(108,99,255,0.2);
+      border-radius: 9999px; padding: 2px 10px;
+    }
+
+    /* ── 6. PLAYFUL ── */
+    .playful { --acc: #FF6B6B; --acc-h: #E85555; --acc-l: #FFE8E8; --sec: #4ECDC4; --ter: #FFE66D; --rad: 20px; --rad-lg: 28px; }
+    .playful .card-label { background: #FFF5E6; border-bottom-color: #FFE0B2; }
+    .playful .preset-name { color: #D4500A; }
+    .playful .ds-preview { background: #FFFBF0; }
+    .playful .a-name { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 20px; color: #2D2D2D; margin-bottom: 2px; }
+    .playful .a-sub { font-family: 'Nunito', sans-serif; font-size: 11px; color: #9E9E9E; margin-bottom: 14px; }
+    .playful .chat-r { display: flex; gap: 8px; margin-bottom: 8px; }
+    .playful .av { width: 30px; height: 30px; border-radius: 50%; background: var(--acc); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .playful .bub { background: #fff; border: 2px solid #FFE0B2; border-radius: var(--rad-lg); border-top-left-radius: 4px; padding: 9px 13px; box-shadow: 0 2px 8px rgba(255,107,107,0.12); transition: all 250ms cubic-bezier(0.34,1.56,0.64,1); }
+    .playful .bub:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(255,107,107,0.18); }
+    .playful .bub p { font-family: 'Nunito', sans-serif; font-size: 12px; line-height: 1.7; color: #2D2D2D; }
+    .playful .row { display: flex; gap: 7px; margin-top: 12px; }
+    .playful .inp { flex: 1; padding: 9px 14px; background: #fff; border: 2px solid #FFE0B2; border-radius: var(--rad); font-family: 'Nunito', sans-serif; font-size: 12px; color: #2D2D2D; outline: none; transition: all 250ms; }
+    .playful .inp:focus { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-l); }
+    .playful .btn {
+      padding: 9px 16px; background: var(--acc); color: #fff;
+      font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700;
+      border: none; border-radius: 9999px; cursor: pointer;
+      box-shadow: 0 4px 0 var(--acc-h);
+      transition: all 250ms cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .playful .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--acc-h); }
+    .playful .btn:active { transform: translateY(2px); box-shadow: none; }
+    .playful .tags { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .playful .tag { font-family: 'Nunito', sans-serif; font-size: 10px; font-weight: 700; border-radius: 9999px; padding: 2px 10px; transition: all 250ms cubic-bezier(0.34,1.56,0.64,1); }
+    .playful .tag:nth-child(1) { background: var(--acc-l); color: var(--acc); }
+    .playful .tag:nth-child(2) { background: #D1FAF6; color: #2A8F88; }
+    .playful .tag:nth-child(3) { background: #FFF9D0; color: #B8860B; }
+    .playful .tag:hover { transform: scale(1.08); }
+
+    /* ── 7. CINEMATIC ── */
+    .cinematic { --acc: #C9A84C; --acc-h: #B8953E; }
+    .cinematic .card-label { background: #0A0A0A; border-bottom-color: #1A1A1A; }
+    .cinematic .preset-name { color: #555; }
+    .cinematic .preset-file { color: #333; }
+    .cinematic .ds-preview { background: #080808; position: relative; overflow: hidden; }
+    .cinematic .ds-preview::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 128px;
+    }
+    .cinematic .a-name { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: #F2F0EB; letter-spacing: .04em; line-height: 1; margin-bottom: 4px; }
+    .cinematic .a-line { width: 32px; height: 1px; background: var(--acc); margin-bottom: 14px; }
+    .cinematic .msg { margin-bottom: 10px; }
+    .cinematic .who { font-family: 'Barlow', sans-serif; font-size: 9px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); margin-bottom: 4px; }
+    .cinematic .txt { font-family: 'Barlow', sans-serif; font-size: 12px; line-height: 1.7; font-weight: 300; color: #F2F0EB; max-width: 52ch; }
+    .cinematic .row { display: flex; gap: 6px; margin-top: 12px; border-top: 1px solid #1E1E1E; padding-top: 12px; }
+    .cinematic .inp { flex: 1; padding: 7px 0; background: transparent; border: none; border-bottom: 1px solid #2E2E2E; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 300; color: #F2F0EB; outline: none; transition: border-color 200ms; }
+    .cinematic .inp:focus { border-bottom-color: var(--acc); }
+    .cinematic .inp::placeholder { color: #5A5A5A; }
+    .cinematic .btn { padding: 7px 14px; background: var(--acc); color: #080808; font-family: 'Barlow', sans-serif; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; border: none; cursor: pointer; transition: background 200ms; }
+    .cinematic .btn:hover { background: var(--acc-h); }
+
+    /* ── 8. NEON BRUTALIST ── */
+    .neon-brutalist { --acc: #FF0040; --acc-h: #E0003A; --acc-fg: #fff; }
+    .neon-brutalist .card-label { background: #F8F8F8; border-bottom: 2px solid #000; }
+    .neon-brutalist .preset-name { color: #333; }
+    .neon-brutalist .ds-preview { background: #FFFFFF; }
+    .neon-brutalist .a-name { font-family: 'Anton', sans-serif; font-size: 32px; color: #000; letter-spacing: .01em; line-height: 1; margin-bottom: 2px; }
+    .neon-brutalist .a-sub { font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; color: var(--acc); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 12px; }
+    .neon-brutalist .msg { border-left: 4px solid var(--acc); padding: 5px 0 5px 10px; margin-bottom: 8px; }
+    .neon-brutalist .who { font-family: 'Space Mono', monospace; font-size: 8px; font-weight: 700; color: var(--acc); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 3px; }
+    .neon-brutalist .txt { font-family: 'Space Mono', monospace; font-size: 11px; line-height: 1.6; color: #000; }
+    .neon-brutalist .row { display: flex; gap: 6px; margin-top: 12px; }
+    .neon-brutalist .inp { flex: 1; padding: 7px 9px; background: #F5F5F5; border: 3px solid #000; font-family: 'Space Mono', monospace; font-size: 11px; color: #000; outline: none; transition: all 80ms ease-in; }
+    .neon-brutalist .inp:focus { border-color: var(--acc); box-shadow: 3px 3px 0 var(--acc); }
+    .neon-brutalist .btn { padding: 7px 13px; background: var(--acc); color: var(--acc-fg); font-family: 'Anton', sans-serif; font-size: 14px; letter-spacing: .01em; border: 3px solid #000; box-shadow: 4px 4px 0 #000; cursor: pointer; transition: all 80ms ease-in; }
+    .neon-brutalist .btn:hover { box-shadow: 6px 6px 0 #000; }
+    .neon-brutalist .btn:active { transform: translate(4px,4px); box-shadow: none; }
+    .neon-brutalist .tags { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .neon-brutalist .tag { font-family: 'Space Mono', monospace; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #000; border: 2px solid #000; padding: 2px 7px; transition: all 80ms; }
+    .neon-brutalist .tag:hover { background: var(--acc); color: #fff; border-color: var(--acc); }
+
+    /* ── 9. CULT INDIE ── */
+    .cult-indie { --acc: #8B1A1A; --acc-h: #701515; --acc-l: rgba(139,26,26,0.08); --rad: 2px; }
+    .cult-indie .card-label { background: #F5F1EA; border-bottom-color: #D4C9B0; }
+    .cult-indie .preset-name { color: #7A6040; }
+    .cult-indie .ds-preview { background: #FAF8F4; }
+    .cult-indie .a-name { font-family: 'Lora', serif; font-style: italic; font-weight: 400; font-size: 20px; color: #2C2416; margin-bottom: 2px; }
+    .cult-indie .a-sub { font-family: 'Lora', serif; font-size: 11px; color: #8C7B5E; margin-bottom: 14px; }
+    .cult-indie .msg { border-bottom: 1px solid #D4C9B0; padding: 8px 0; margin-bottom: 2px; }
+    .cult-indie .who { font-family: 'Lora', serif; font-size: 10px; font-weight: 500; color: #8C7B5E; margin-bottom: 4px; }
+    .cult-indie .txt { font-family: 'Lora', serif; font-size: 13px; line-height: 1.75; color: #2C2416; max-width: 52ch; }
+    .cult-indie .row { display: flex; gap: 6px; margin-top: 14px; }
+    .cult-indie .inp { flex: 1; padding: 8px 11px; background: #fff; border: 1px solid #D4C9B0; border-radius: var(--rad); font-family: 'Lora', serif; font-style: italic; font-size: 12px; color: #2C2416; outline: none; transition: border-color 200ms; }
+    .cult-indie .inp:focus { border-color: var(--acc); }
+    .cult-indie .inp::placeholder { font-style: normal; color: #B8A898; }
+    .cult-indie .btn { padding: 8px 14px; background: var(--acc); color: #fff; font-family: 'Lora', serif; font-style: italic; font-size: 12px; border: none; border-radius: var(--rad); cursor: pointer; transition: background 200ms; }
+    .cult-indie .btn:hover { background: var(--acc-h); }
+    .cult-indie .tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .cult-indie .tag { font-family: 'Lora', serif; font-style: italic; font-size: 10px; color: var(--acc); border: 1px solid #D4C9B0; border-radius: var(--rad); padding: 2px 8px; transition: border-color 200ms; }
+    .cult-indie .tag:hover { border-color: var(--acc); }
+
+    /* ── 10. LUTHEN DATAPLAY ── */
+    .luthen-dataplay { --acc: #3DBDBA; --acc-h: #2EA8A5; --acc-dim: rgba(61,189,186,0.10); --acc-dark: #1A3C3C; --rad: 6px; --rad-lg: 10px; --rad-xl: 20px; }
+    .luthen-dataplay .card-label { background: #F9FAFB; border-bottom-color: #E5E7EB; }
+    .luthen-dataplay .preset-name { color: #374151; font-family: 'Inter', sans-serif; }
+    .luthen-dataplay .preset-file { color: #9CA3AF; }
+    .luthen-dataplay .ds-preview { background: #F9FAFB; }
+    .luthen-dataplay .a-header { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; }
+    .luthen-dataplay .a-name { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px; color: #111827; }
+    .luthen-dataplay .a-badge { font-family: 'Inter', sans-serif; font-size: 8px; font-weight: 700; letter-spacing: .08em; background: var(--acc); color: #fff; padding: 2px 5px; border-radius: 3px; }
+    .luthen-dataplay .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+    .luthen-dataplay .metric { background: #fff; border: 1px solid #E5E7EB; border-radius: var(--rad); padding: 8px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .luthen-dataplay .m-label { font-family: 'Inter', sans-serif; font-size: 9px; font-weight: 500; color: #6B7280; margin-bottom: 2px; }
+    .luthen-dataplay .m-val { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; line-height: 1.2; }
+    .luthen-dataplay .m-delta { font-family: 'Inter', sans-serif; font-size: 9px; color: #10B981; margin-top: 1px; }
+    .luthen-dataplay .user-msg { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .luthen-dataplay .user-bub { background: var(--acc-dark); color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.5; padding: 8px 13px; border-radius: var(--rad-xl); border-top-right-radius: var(--rad); max-width: 80%; }
+    .luthen-dataplay .agent-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+    .luthen-dataplay .agent-av { width: 22px; height: 22px; border-radius: 6px; background: var(--acc); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .luthen-dataplay .agent-av::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fff; display: block; }
+    .luthen-dataplay .agent-av-label { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: #374151; }
+    .luthen-dataplay .agent-av-badge { font-family: 'Inter', sans-serif; font-size: 8px; font-weight: 700; letter-spacing: .06em; background: var(--acc); color: #fff; padding: 1px 4px; border-radius: 3px; }
+    .luthen-dataplay .agent-card { background: #fff; border: 1px solid #E5E7EB; border-radius: var(--rad-lg); padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 10px; }
+    .luthen-dataplay .agent-card p { font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.6; color: #374151; }
+    .luthen-dataplay .row { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #E5E7EB; border-radius: var(--rad-xl); padding: 6px 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-top: 4px; }
+    .luthen-dataplay .inp { flex: 1; font-family: 'Inter', sans-serif; font-size: 12px; color: #111827; background: transparent; border: none; outline: none; }
+    .luthen-dataplay .inp::placeholder { color: #9CA3AF; }
+    .luthen-dataplay .send-btn { width: 26px; height: 26px; border-radius: 50%; background: var(--acc); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 150ms; flex-shrink: 0; }
+    .luthen-dataplay .send-btn:hover { background: var(--acc-h); }
+    .luthen-dataplay .send-btn::after { content: '▶'; font-size: 8px; color: #fff; margin-left: 1px; }
+
+    /* ── COPY BUTTON ── */
+    .card-label { position: relative; }
+    .copy-btn {
+      margin-left: 8px; padding: 2px 8px;
+      background: transparent; border: 1px solid rgba(128,128,128,0.25);
+      border-radius: 4px; font-size: 9px; font-weight: 600; letter-spacing: .05em;
+      text-transform: uppercase; color: #888; cursor: pointer;
+      opacity: 0; transition: opacity 150ms, background 150ms, color 150ms, border-color 150ms;
+      white-space: nowrap;
+    }
+    .ds-card:hover .copy-btn { opacity: 1; }
+    .copy-btn:hover { background: rgba(0,0,0,0.06); color: #333; border-color: #999; }
+    .copy-btn.copied { color: #16a34a !important; border-color: #16a34a !important; }
+
+    /* ── DARK SHELL ── */
+    body.dark-shell { background: #111; }
+    body.dark-shell .main { background: #111; }
+    body.dark-shell .page-header h1 { color: #F9FAFB; }
+    body.dark-shell .page-header p { color: #9CA3AF; }
+    body.dark-shell .footer { border-top-color: #2A2A2A; }
+    body.dark-shell .footer h2 { color: #D1D5DB; }
+    body.dark-shell .footer p { color: #9CA3AF; }
+    body.dark-shell .footer code { background: #222; color: #E5E7EB; }
+    body.dark-shell .prompt-ex { background: #1A1A1A; }
+    body.dark-shell .trait-chip { border-color: #333; color: #888; }
+    body.dark-shell .trait-chip:hover { border-color: #555; color: #CCC; }
+    body.dark-shell .trait-chip.active { background: #2A2A2A; color: #C8FF00; border-color: #2A2A2A; }
+
+    /* ── COMPARE MODE ── */
+    .compare-btn {
+      display: flex; align-items: center; gap: 6px; width: 100%;
+      padding: 8px 10px; border: 1px solid #2A2A2A; border-radius: 5px;
+      background: transparent; color: #CCC; font-size: 12px; cursor: pointer;
+      transition: all 120ms ease; text-align: left;
+    }
+    .compare-btn:hover { border-color: #444; background: #252525; color: #F5F5F5; }
+    .compare-btn.active { border-color: #C8FF00; color: #C8FF00; background: rgba(200,255,0,0.05); }
+    .compare-btn.compare-disabled { opacity: 0.3; pointer-events: none; cursor: default; }
+    .compare-indicator { font-size: 10px; color: #555; margin-left: auto; font-family: 'JetBrains Mono', monospace; }
+    .compare-btn.active .compare-indicator { color: #C8FF00; }
+    .preset-btn.compare-selected { border-color: #C8FF00; color: #C8FF00; background: rgba(200,255,0,0.08); }
+    .preset-btn.compare-locked   { opacity: 0.3; pointer-events: none; }
+
+    /* ── RESET BUTTON ── */
+    .customise-header { display: flex; align-items: center; justify-content: space-between; font-size: 9px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #555; border-top: 1px solid #2A2A2A; padding-top: 10px; margin-top: 2px; }
+    .reset-btn { background: transparent; border: 1px solid #333; border-radius: 3px; color: #777; font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; cursor: pointer; transition: all 120ms; line-height: 1.4; }
+    .reset-btn:hover { border-color: #555; color: #CCC; }
+
+    /* ── TRAIT FILTER BAR ── */
+    .trait-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+    .trait-label { font-size: 10px; color: #888; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-right: 2px; flex-shrink: 0; }
+    .trait-chip {
+      padding: 3px 11px; border: 1px solid #C8C5BC; border-radius: 20px;
+      font-size: 10px; font-weight: 500; color: #666; background: transparent;
+      cursor: pointer; transition: all 120ms ease;
+    }
+    .trait-chip:hover { border-color: #888; color: #333; background: rgba(0,0,0,0.04); }
+    .trait-chip.active { background: #1C1C1E; color: #C8FF00; border-color: #1C1C1E; }
+
+    /* ── FOOTER FADE ── */
+    .prompts { transition: opacity 150ms ease; }
+    .prompts.fading { opacity: 0; }
+
+    /* ── CONTINUOUS LOOP ANIMATIONS (grid view) ── */
+    @keyframes warm-lift    { 0%,100% { transform:translateY(0); box-shadow:0 4px 0 #9E3509; } 50% { transform:translateY(-3px); box-shadow:0 7px 0 #9E3509; } }
+    @keyframes glass-shimmer{ 0%,100% { box-shadow:0 4px 12px rgba(108,99,255,.08),inset 0 1px 0 rgba(255,255,255,.6); } 50% { box-shadow:0 8px 24px rgba(108,99,255,.18),inset 0 1px 0 rgba(255,255,255,.85); } }
+    @keyframes play-pop     { 0%,100%,70% { transform:scale(1); } 35% { transform:scale(1.1); } }
+    @keyframes cin-line     { 0%,100% { width:32px; opacity:1; } 50% { width:52px; opacity:.6; } }
+    @keyframes neon-flicker { 0%,94%,100%{ opacity:1; } 95%{ opacity:.55; } 97%{ opacity:1; } 98%{ opacity:.7; } }
+    @keyframes data-tick    { 0%,100% { color:#E6EDF3; } 50% { color:#F97316; } }
+    @keyframes min-tag-fade { 0%,100% { border-color:#E8E8E8; color:#888; } 50% { border-color:#111; color:#111; } }
+    @keyframes indie-breathe{ 0%,100% { opacity:1; } 50% { opacity:.55; } }
+    @keyframes luth-glow    { 0%,100% { box-shadow:none; } 50% { box-shadow:0 0 0 1.5px #3DBDBA; } }
+    @keyframes bold-pulse   { 0%,100% { border-color:#2A2A2A; } 50% { border-color:#C8FF00; } }
+
+    body:not(.no-motion) .warm .btn            { animation: warm-lift     2.6s ease-in-out infinite; }
+    body:not(.no-motion) .glass .bub           { animation: glass-shimmer 3.2s ease-in-out infinite; }
+    body:not(.no-motion) .playful .tag:nth-child(1){ animation: play-pop  2.1s ease-in-out infinite 0s; }
+    body:not(.no-motion) .playful .tag:nth-child(2){ animation: play-pop  2.1s ease-in-out infinite .45s; }
+    body:not(.no-motion) .playful .tag:nth-child(3){ animation: play-pop  2.1s ease-in-out infinite .9s; }
+    body:not(.no-motion) .cinematic .a-line    { animation: cin-line      3s   ease-in-out infinite; }
+    body:not(.no-motion) .neon-brutalist .a-name{ animation: neon-flicker 5s   ease-in-out infinite; }
+    body:not(.no-motion) .data-dense .m-val   { animation: data-tick     3.5s ease-in-out infinite; }
+    body:not(.no-motion) .minimal .tag:first-child { animation: min-tag-fade 3.8s ease-in-out infinite; }
+    body:not(.no-motion) .cult-indie .msg:first-child { animation: indie-breathe 4.2s ease-in-out infinite; }
+    body:not(.no-motion) .luthen-dataplay .metric:first-child { animation: luth-glow 3s ease-in-out infinite; }
+    body:not(.no-motion) .bold .inp            { animation: bold-pulse    2s   ease-in-out infinite; }
+
+    /* ── FOCUS SEQUENCE ANIMATIONS (one-shot on preset focus) ── */
+    @keyframes seq-appear   { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes seq-btn-flash{ 0%{ transform:scale(1); } 40%{ transform:scale(.93); opacity:.6; } 100%{ transform:scale(1); opacity:1; } }
+
+    .ds-seq-send            { animation: seq-btn-flash 350ms ease-out forwards !important; }
+    .ds-seq-response        { animation: seq-appear    500ms ease-out forwards !important; }
+
+    /* ── ENTRY ANIMATION ── */
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── FOOTER ── */
+    .footer { margin-top: 40px; padding-top: 24px; border-top: 1px solid #D5D0C8; }
+    .footer h2 { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: #444; }
+    .footer p { font-size: 13px; line-height: 1.7; color: #666; max-width: 600px; }
+    .footer code { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #E8E5DC; padding: 1px 5px; border-radius: 3px; color: #333; }
+    .prompts { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .prompt-ex { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #111; color: #C8FF00; padding: 9px 12px; border-radius: 4px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="panel">
+    <div>
+      <div class="panel-logo">Hipo Agent · Cradle</div>
+      <div class="panel-title">Design Systems</div>
+      <div class="panel-sub">Pick a preset. Adjust. Tell Claude.</div>
+    </div>
+
+    <div>
+      <div class="section-label">Presets</div>
+      <div class="preset-list" style="margin-top:8px">
+        <button class="preset-btn active" onclick="selectPreset('all',this)">
+          <span class="preset-dot" style="background:#888"></span>Show all 10
+        </button>
+        <button class="preset-btn" onclick="selectPreset('minimal',this)">
+          <span class="preset-dot" style="background:#111"></span>Minimal
+        </button>
+        <button class="preset-btn" onclick="selectPreset('warm',this)">
+          <span class="preset-dot" style="background:#C1440E"></span>Warm
+        </button>
+        <button class="preset-btn" onclick="selectPreset('bold',this)">
+          <span class="preset-dot" style="background:#C8FF00"></span>Bold
+        </button>
+        <button class="preset-btn" onclick="selectPreset('data-dense',this)">
+          <span class="preset-dot" style="background:#F97316"></span>Data-Dense Pro
+        </button>
+        <button class="preset-btn" onclick="selectPreset('glass',this)">
+          <span class="preset-dot" style="background:#6C63FF"></span>Glass / Soft-Futurism
+        </button>
+        <button class="preset-btn" onclick="selectPreset('playful',this)">
+          <span class="preset-dot" style="background:#FF6B6B"></span>Playful Color
+        </button>
+        <button class="preset-btn" onclick="selectPreset('cinematic',this)">
+          <span class="preset-dot" style="background:#C9A84C"></span>Cinematic Dark
+        </button>
+        <button class="preset-btn" onclick="selectPreset('neon-brutalist',this)">
+          <span class="preset-dot" style="background:#FF0040"></span>Neon Brutalist
+        </button>
+        <button class="preset-btn" onclick="selectPreset('cult-indie',this)">
+          <span class="preset-dot" style="background:#8B1A1A"></span>Cult / Indie
+        </button>
+        <button class="preset-btn" onclick="selectPreset('luthen-dataplay',this)">
+          <span class="preset-dot" style="background:#3DBDBA"></span>Luthen Dataplay
+        </button>
+      </div>
+    </div>
+
+    <!-- Dynamic controls — only shown when a specific preset is selected -->
+    <div class="customise-section" id="customise-section">
+      <div class="customise-header">Customise selected<button class="reset-btn" onclick="resetPreset()">↺ Reset</button></div>
+      <div class="color-row">
+        <label>Accent colour</label>
+        <input type="color" id="accent-picker" value="#111111" oninput="setAccent(this.value)">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Border radius</span><span id="radius-val">2px</span></div>
+        <input type="range" id="radius-slider" min="0" max="28" value="2" oninput="setRadius(this.value)">
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Motion</div>
+      <div class="toggle-row" style="margin-top:8px">
+        <label>Enable animations</label>
+        <label class="toggle">
+          <input type="checkbox" checked onchange="toggleMotion(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Shell</div>
+      <div class="toggle-row" style="margin-top:8px">
+        <label>Dark background</label>
+        <label class="toggle">
+          <input type="checkbox" onchange="toggleShell(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Compare</div>
+      <button class="compare-btn compare-disabled" id="compare-btn" onclick="toggleCompare()" style="margin-top:8px">
+        <span>⊕ Compare two</span>
+        <span class="compare-indicator" id="compare-indicator">0 / 2</span>
+      </button>
+    </div>
+
+    <div>
+      <div class="section-label">Your Claude prompt</div>
+      <div class="prompt-box" id="prompt-box" style="margin-top:8px">
+        Pick a preset on the left,<br>then copy this prompt.
+      </div>
+      <div class="prompt-hint">Copy into Claude Code. Adjust the feature description.</div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+    <div class="page-header">
+      <h1>Which style fits your agent?</h1>
+      <p>Hover buttons and messages to see animations. Use the sidebar to focus and customise. No design knowledge needed.</p>
+    </div>
+
+    <div class="trait-bar" id="trait-bar">
+      <span class="trait-label">Filter</span>
+      <button class="trait-chip" onclick="toggleTrait('light',this)">light</button>
+      <button class="trait-chip" onclick="toggleTrait('dark',this)">dark</button>
+      <button class="trait-chip" onclick="toggleTrait('data',this)">data</button>
+      <button class="trait-chip" onclick="toggleTrait('chat',this)">chat</button>
+      <button class="trait-chip" onclick="toggleTrait('animated',this)">animated</button>
+      <button class="trait-chip" onclick="toggleTrait('professional',this)">professional</button>
+      <button class="trait-chip" onclick="toggleTrait('consumer',this)">consumer</button>
+    </div>
+
+    <div class="grid" id="card-grid">
+
+      <!-- 1. MINIMAL -->
+      <div class="ds-card minimal" id="card-minimal">
+        <div class="card-label"><span class="preset-name">Minimal · Calm &amp; Focused</span><span class="preset-file">minimal.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Research Agent</div>
+          <div class="a-sub">Knowledge · Analysis</div>
+          <div class="msg"><div class="who">Agent</div><div class="txt">Found 3 relevant papers. Shall I summarise key findings?</div></div>
+          <div class="msg"><div class="who">You</div><div class="txt">Yes, focus on methodology.</div></div>
+          <div class="row"><input class="inp" placeholder="Ask anything…"><button class="btn">Send</button></div>
+          <div class="tags"><span class="tag">Research</span><span class="tag">Analysis</span><span class="tag">Summary</span></div>
+        </div>
+      </div>
+
+      <!-- 2. WARM -->
+      <div class="ds-card warm" id="card-warm">
+        <div class="card-label"><span class="preset-name">Warm · Friendly &amp; Human</span><span class="preset-file">warm.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Wellness Companion</div>
+          <div class="a-sub">Here whenever you need to talk</div>
+          <div class="chat-r"><div class="av"><span>AI</span></div><div class="bub"><p>How are you feeling today? I noticed you felt overwhelmed yesterday.</p></div></div>
+          <div class="chat-r" style="flex-direction:row-reverse"><div class="av" style="background:#EAD9C4"><span style="color:#2C1A0E">Me</span></div><div class="bub" style="border-top-left-radius:16px;border-top-right-radius:4px"><p>A bit better, thank you.</p></div></div>
+          <div class="row"><input class="inp" placeholder="Tell me what's on your mind…"><button class="btn">Send</button></div>
+          <div class="tags"><span class="tag">Feeling good</span><span class="tag">Progress</span></div>
+        </div>
+      </div>
+
+      <!-- 3. BOLD -->
+      <div class="ds-card bold" id="card-bold">
+        <div class="card-label"><span class="preset-name">Bold · Terminal-Core</span><span class="preset-file">bold.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Dev Assistant</div>
+          <div class="a-sub">// READY · v2.4.1</div>
+          <div class="msg"><div class="who">AGENT //</div><div class="txt">Build failed. Missing <span style="color:#C8FF00">DATABASE_URL</span>. Fixed in 3 steps.</div></div>
+          <div class="msg"><div class="who">YOU //</div><div class="txt">Run the fix.</div></div>
+          <div class="row"><input class="inp" placeholder="$ enter command..."><button class="btn">Run</button></div>
+          <div class="tags"><span class="tag">Build</span><span class="tag">Deploy</span><span class="tag">Debug</span></div>
+        </div>
+      </div>
+
+      <!-- 4. DATA-DENSE -->
+      <div class="ds-card data-dense" id="card-data-dense">
+        <div class="card-label"><span class="preset-name">Data-Dense Pro · Numbers First</span><span class="preset-file">data-dense.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Analytics Agent</div>
+          <div class="a-sub">// MONITORING · LIVE</div>
+          <div class="metrics">
+            <div class="metric"><div class="m-label">Requests</div><div class="m-val">1.28M</div><div class="m-delta">↑ 12.4%</div></div>
+            <div class="metric"><div class="m-label">Uptime</div><div class="m-val">99.8%</div><div class="m-delta" style="color:#3FB950">↑ stable</div></div>
+            <div class="metric"><div class="m-label">P99 ms</div><div class="m-val">42</div><div class="m-delta" style="color:#F85149">↑ +3ms</div></div>
+          </div>
+          <div class="msg"><div class="who">AGENT</div><div class="txt">P99 latency spiked at 03:12 UTC. Correlates with deploy #447.</div></div>
+          <div class="row"><input class="inp" placeholder="Query metrics…"><button class="btn">Run</button></div>
+        </div>
+      </div>
+
+      <!-- 5. GLASS -->
+      <div class="ds-card glass" id="card-glass">
+        <div class="card-label"><span class="preset-name">Glass · Soft Futurism</span><span class="preset-file">glass.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Personal Assistant</div>
+          <div class="a-sub">Always here for you</div>
+          <div class="chat-r"><div class="av"></div><div class="bub"><p>Good morning! You have 3 meetings today. Want me to prep a brief for the 10am?</p></div></div>
+          <div class="chat-r" style="flex-direction:row-reverse">
+            <div class="av" style="background:rgba(255,255,255,0.7);border:1px solid rgba(108,99,255,0.2)"></div>
+            <div class="bub" style="border-top-left-radius:16px;border-top-right-radius:4px"><p>Yes please, keep it short.</p></div>
+          </div>
+          <div class="row"><input class="inp" placeholder="Ask me anything…"><button class="btn">Send</button></div>
+          <div class="tags"><span class="tag">Calendar</span><span class="tag">Briefs</span><span class="tag">Tasks</span></div>
+        </div>
+      </div>
+
+      <!-- 6. PLAYFUL -->
+      <div class="ds-card playful" id="card-playful">
+        <div class="card-label"><span class="preset-name">Playful · Joyful &amp; Vibrant</span><span class="preset-file">playful.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Learning Buddy</div>
+          <div class="a-sub">Let's learn something awesome today!</div>
+          <div class="chat-r"><div class="av">🤖</div><div class="bub"><p>Great job finishing that lesson! You're on a 7-day streak 🔥</p></div></div>
+          <div class="chat-r" style="flex-direction:row-reverse"><div class="av">😊</div><div class="bub" style="border-top-left-radius:20px;border-top-right-radius:4px"><p>What's next?</p></div></div>
+          <div class="row"><input class="inp" placeholder="Ask anything!"><button class="btn">Let's go! 🎉</button></div>
+          <div class="tags"><span class="tag">Streak</span><span class="tag">Quiz</span><span class="tag">Progress</span></div>
+        </div>
+      </div>
+
+      <!-- 7. CINEMATIC -->
+      <div class="ds-card cinematic" id="card-cinematic">
+        <div class="card-label"><span class="preset-name">Cinematic Dark · Premium &amp; Dramatic</span><span class="preset-file">cinematic.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">Studio AI</div>
+          <div class="a-line"></div>
+          <div class="msg"><div class="who">Agent</div><div class="txt">Your edit is ready. The colour grade looks exceptional — the warm tones in act two are exactly what you described.</div></div>
+          <div class="row"><input class="inp" placeholder="Describe what you need…"><button class="btn">Generate</button></div>
+        </div>
+      </div>
+
+      <!-- 8. NEON BRUTALIST -->
+      <div class="ds-card neon-brutalist" id="card-neon-brutalist">
+        <div class="card-label"><span class="preset-name">Neon Brutalist · Raw &amp; Unapologetic</span><span class="preset-file">neon-brutalist.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">ANALYST</div>
+          <div class="a-sub">// LIVE FEED</div>
+          <div class="msg"><div class="who">AGENT //</div><div class="txt">Q3 revenue up 34%. Churn dropped to 2.1%. Full breakdown below.</div></div>
+          <div class="msg"><div class="who">YOU //</div><div class="txt">Show me the churn cohort.</div></div>
+          <div class="row"><input class="inp" placeholder="TYPE QUERY"><button class="btn">RUN</button></div>
+          <div class="tags"><span class="tag">Revenue</span><span class="tag">Churn</span><span class="tag">Cohort</span></div>
+        </div>
+      </div>
+
+      <!-- 9. CULT INDIE -->
+      <div class="ds-card cult-indie" id="card-cult-indie">
+        <div class="card-label"><span class="preset-name">Cult / Indie · Literary &amp; Considered</span><span class="preset-file">cult-indie.md</span></div>
+        <div class="ds-preview">
+          <div class="a-name">The Research Agent</div>
+          <div class="a-sub">Knowledge · Writing</div>
+          <div class="msg"><div class="who">Agent</div><div class="txt">The argument in chapter three echoes Arendt's distinction between labour and work — worth developing before the conclusion.</div></div>
+          <div class="msg"><div class="who">You</div><div class="txt">Add it to the outline.</div></div>
+          <div class="row"><input class="inp" placeholder="What are you thinking about…"><button class="btn">Continue</button></div>
+          <div class="tags"><span class="tag">Research</span><span class="tag">Writing</span><span class="tag">Ideas</span></div>
+        </div>
+      </div>
+
+      <!-- 10. LUTHEN DATAPLAY -->
+      <div class="ds-card luthen-dataplay" id="card-luthen-dataplay">
+        <div class="card-label"><span class="preset-name">Luthen Dataplay · Professional Teal</span><span class="preset-file">luthen.md</span></div>
+        <div class="ds-preview">
+          <div class="a-header">
+            <div class="a-name">Lens Agent</div>
+            <span class="a-badge">AI</span>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="m-label">Total Billed</div><div class="m-val">88,728</div><div class="m-delta">↑ 4.2%</div></div>
+            <div class="metric"><div class="m-label">Active Users</div><div class="m-val">376</div><div class="m-delta">↑ 12 this week</div></div>
+          </div>
+          <div class="user-msg"><div class="user-bub">Who are the top 3 billed users?</div></div>
+          <div class="agent-row">
+            <div class="agent-av"></div>
+            <span class="agent-av-label">Lens Agent</span>
+            <span class="agent-av-badge">AI</span>
+          </div>
+          <div class="agent-card"><p>Top 3 by bill amount: Jettia ($8,420), Mr David Sinclair ($4,102), Mandrews ($3,890). Jettia shows significant spending variation worth deeper engagement.</p></div>
+          <div class="row"><input class="inp" placeholder="Ask about your data…"><button class="send-btn"></button></div>
+        </div>
+      </div>
+
+    </div><!-- /grid -->
+
+    <div class="footer">
+      <h2>How to use in your Claude Code session</h2>
+      <p>Click a preset on the left to focus it, then copy the prompt from the sidebar. Or describe a custom direction in plain English — Claude resolves it using <code>custom.md</code>.</p>
+      <div class="prompts">
+        <div class="prompt-ex">"Use the <strong>glass</strong> design system. Build a personal dashboard with 3 summary cards."</div>
+        <div class="prompt-ex">"Use the <strong>data-dense</strong> design system, but swap the accent to electric blue."</div>
+        <div class="prompt-ex">"Use the <strong>playful</strong> design system. Add an onboarding flow with progress steps."</div>
+        <div class="prompt-ex">"My agent is a legal assistant — professional, dark navy, serif typography, no animations." (→ custom)</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ── Constants ────────────────────────────────────────────────
+  const DEFAULTS = {
+    minimal:           { accent: '#111111', radius: 2,  radMax: 16 },
+    warm:              { accent: '#C1440E', radius: 8,  radMax: 28 },
+    bold:              { accent: '#C8FF00', radius: 0,  radMax: 8  },
+    'data-dense':      { accent: '#F97316', radius: 4,  radMax: 12 },
+    glass:             { accent: '#6C63FF', radius: 16, radMax: 32 },
+    playful:           { accent: '#FF6B6B', radius: 20, radMax: 36 },
+    cinematic:         { accent: '#C9A84C', radius: 0,  radMax: 4  },
+    'neon-brutalist':  { accent: '#FF0040', radius: 0,  radMax: 4  },
+    'cult-indie':      { accent: '#8B1A1A', radius: 2,  radMax: 12 },
+    'luthen-dataplay': { accent: '#3DBDBA', radius: 6,  radMax: 20 },
+  };
+
+  const PROMPT_NAMES = {
+    all: null,
+    minimal: 'minimal.md', warm: 'warm.md', bold: 'bold.md',
+    'data-dense': 'data-dense.md', glass: 'glass.md', playful: 'playful.md',
+    cinematic: 'cinematic.md', 'neon-brutalist': 'neon-brutalist.md',
+    'cult-indie': 'cult-indie.md', 'luthen-dataplay': 'luthen.md',
+  };
+
+  const TRAITS = {
+    minimal:           ['light', 'professional'],
+    warm:              ['light', 'chat', 'animated', 'consumer'],
+    bold:              ['dark',  'chat', 'professional'],
+    'data-dense':      ['dark',  'data', 'professional'],
+    glass:             ['light', 'chat', 'animated', 'consumer'],
+    playful:           ['light', 'chat', 'animated', 'consumer'],
+    cinematic:         ['dark',  'chat', 'professional'],
+    'neon-brutalist':  ['light', 'data', 'professional'],
+    'cult-indie':      ['light', 'chat', 'professional'],
+    'luthen-dataplay': ['light', 'data', 'professional'],
+  };
+
+  const FOOTER_PROMPTS = {
+    all: [
+      '"Use the <strong>glass</strong> design system. Build a personal dashboard with 3 summary cards."',
+      '"Use the <strong>data-dense</strong> design system, but swap the accent to electric blue."',
+      '"Use the <strong>playful</strong> design system. Add an onboarding flow with progress steps."',
+      '"My agent is a legal assistant — professional, dark navy, serif typography, no animations." (→ custom)',
+    ],
+    minimal: [
+      '"Use the <strong>minimal</strong> design system. Build a research results page with source citations."',
+      '"Use the <strong>minimal</strong> design system. Add a document diff view with inline annotations."',
+      '"Use the <strong>minimal</strong> design system, accent to navy #1B3A6B. Build a knowledge base browser."',
+    ],
+    warm: [
+      '"Use the <strong>warm</strong> design system. Build a daily check-in screen with mood tracking."',
+      '"Use the <strong>warm</strong> design system. Add a session history view with conversation summaries."',
+      '"Use the <strong>warm</strong> design system, accent to sage green #5B8A5B. Build a habit tracker."',
+    ],
+    bold: [
+      '"Use the <strong>bold</strong> design system. Build a deploy dashboard with live log output."',
+      '"Use the <strong>bold</strong> design system. Add a command palette with keyboard shortcut hints."',
+      '"Use the <strong>bold</strong> design system, accent to electric blue #0070F3. Build a CI/CD status view."',
+    ],
+    'data-dense': [
+      '"Use the <strong>data-dense</strong> design system. Build a metrics dashboard with 4 KPI cards and a time-series chart."',
+      '"Use the <strong>data-dense</strong> design system. Add a log viewer with severity filters and search."',
+      '"Use the <strong>data-dense</strong> design system, accent to electric blue #0070F3. Build an event timeline."',
+    ],
+    glass: [
+      '"Use the <strong>glass</strong> design system. Build a personal assistant home with 3 summary cards."',
+      '"Use the <strong>glass</strong> design system. Add a settings panel with a glassmorphism drawer."',
+      '"Use the <strong>glass</strong> design system, accent to teal #0EA5E9. Build a calendar integration view."',
+    ],
+    playful: [
+      '"Use the <strong>playful</strong> design system. Build an onboarding flow with animated progress steps."',
+      '"Use the <strong>playful</strong> design system. Add a streak tracker with celebration state."',
+      '"Use the <strong>playful</strong> design system, accent to purple #7C3AED. Build a quiz interface."',
+    ],
+    cinematic: [
+      '"Use the <strong>cinematic</strong> design system. Build a creative project gallery with full-bleed previews."',
+      '"Use the <strong>cinematic</strong> design system. Add a generation history view with before/after comparison."',
+      '"Use the <strong>cinematic</strong> design system, accent to deep red #8B0000. Build a portfolio showcase."',
+    ],
+    'neon-brutalist': [
+      '"Use the <strong>neon-brutalist</strong> design system. Build a live analytics feed with bold metric cards."',
+      '"Use the <strong>neon-brutalist</strong> design system. Add a breaking headline ticker and article list."',
+      '"Use the <strong>neon-brutalist</strong> design system, accent to electric yellow #FFE600. Build a trend dashboard."',
+    ],
+    'cult-indie': [
+      '"Use the <strong>cult-indie</strong> design system. Build a long-form essay editor with outline panel."',
+      '"Use the <strong>cult-indie</strong> design system. Add an annotation sidebar for document review."',
+      '"Use the <strong>cult-indie</strong> design system, accent to deep green #2D5016. Build a reading list view."',
+    ],
+    'luthen-dataplay': [
+      '"Use the <strong>luthen-dataplay</strong> design system. Build a billing dashboard with 4 KPI cards and a usage chart."',
+      '"Use the <strong>luthen-dataplay</strong> design system. Add a chat interface with embedded chart responses."',
+      '"Use the <strong>luthen-dataplay</strong> design system, accent to indigo #4F46E5. Build a user analytics view."',
+    ],
+  };
+
+  // ── State ────────────────────────────────────────────────────
+  let current     = 'all';
+  let compareMode = false;
+  let compareSet  = [];
+  let activeTraits = [];
+
+  // ── Init ─────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    // Entry animation
+    document.querySelectorAll('.ds-card').forEach((c, i) => {
+      setTimeout(() => c.classList.add('visible'), 80 + i * 80);
+    });
+
+    // Inject copy buttons into every card label
+    document.querySelectorAll('.ds-card').forEach(card => {
+      const label  = card.querySelector('.card-label');
+      const preset = card.id.replace('card-', '');
+      const btn    = document.createElement('button');
+      btn.className   = 'copy-btn';
+      btn.textContent = 'Copy';
+      btn.onclick = e => { e.stopPropagation(); copyPrompt(preset, btn); };
+      label.appendChild(btn);
+    });
+  });
+
+  // ── Preset select ────────────────────────────────────────────
+  function selectPreset(preset, btn) {
+    if (compareMode) { toggleComparePreset(preset, btn); return; }
+
+    // Selecting a specific preset clears trait filters
+    if (preset !== 'all') clearTraits();
+
+    current = preset;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const cards    = document.querySelectorAll('.ds-card');
+    const grid     = document.getElementById('card-grid');
+    const customise = document.getElementById('customise-section');
+
+    if (preset === 'all') {
+      grid.style.gridTemplateColumns = 'repeat(3, 1fr)';
+      cards.forEach(c => {
+        c.style.display = '';
+        c.classList.remove('focused');
+        setTimeout(() => c.classList.add('visible'), 20);
+      });
+      customise.classList.remove('visible');
+      updatePrompt(null);
+      updateFooter('all');
+    } else {
+      grid.style.gridTemplateColumns = '1fr';
+      cards.forEach(c => {
+        if (c.id === 'card-' + preset) {
+          c.style.display = '';
+          c.classList.add('focused');
+          setTimeout(() => c.classList.add('visible'), 20);
+        } else {
+          c.style.display = 'none';
+          c.classList.remove('visible', 'focused');
+        }
+      });
+
+      const def = DEFAULTS[preset];
+      if (def) {
+        document.getElementById('accent-picker').value    = def.accent;
+        document.getElementById('radius-slider').value   = def.radius;
+        document.getElementById('radius-slider').max     = def.radMax;
+        document.getElementById('radius-val').textContent = def.radius + 'px';
+      }
+      customise.classList.add('visible');
+      updatePrompt(PROMPT_NAMES[preset]);
+      updateFooter(preset);
+      playSequence(preset);
+    }
+
+    updateCompareBtn();
+  }
+
+  // ── Copy prompt ──────────────────────────────────────────────
+  function copyPrompt(preset, btn) {
+    const name = PROMPT_NAMES[preset] || preset;
+    let text;
+
+    if (current === preset && current !== 'all') {
+      // Focused view — embed live control values
+      const accent  = document.getElementById('accent-picker').value;
+      const radius  = document.getElementById('radius-val').textContent;
+      const animOn  = document.querySelector('input[onchange*="toggleMotion"]').checked;
+      const darkOn  = document.querySelector('input[onchange*="toggleShell"]').checked;
+
+      const mods = [`accent ${accent}`, `radius ${radius}`];
+      if (!animOn)  mods.push('animations off');
+      if (darkOn)   mods.push('dark background');
+
+      text = `Use the ${name} design system, ${mods.join(', ')}.`;
+    } else {
+      text = `Use the ${name} design system.`;
+    }
+
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+    });
+  }
+
+  // ── Footer prompts ───────────────────────────────────────────
+  function updateFooter(preset) {
+    const container = document.querySelector('.prompts');
+    const prompts   = FOOTER_PROMPTS[preset] || FOOTER_PROMPTS.all;
+    container.classList.add('fading');
+    setTimeout(() => {
+      container.innerHTML = prompts.map(p => `<div class="prompt-ex">${p}</div>`).join('');
+      container.classList.remove('fading');
+    }, 150);
+  }
+
+  // ── Dark shell ───────────────────────────────────────────────
+  function toggleShell(on) {
+    document.body.classList.toggle('dark-shell', on);
+  }
+
+  // ── Compare mode ─────────────────────────────────────────────
+  function toggleCompare() {
+    compareMode = !compareMode;
+    compareSet  = [];
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.classList.remove('active', 'compare-selected', 'compare-locked');
+    });
+
+    if (compareMode && current !== 'all') {
+      // Auto-select the focused preset as the anchor — always 1/2 on entry
+      compareSet = [current];
+      const anchorBtn = document.querySelector(`.preset-btn[onclick*="'${current}'"]`);
+      if (anchorBtn) anchorBtn.classList.add('compare-selected');
+      renderCompare();
+    }
+
+    updateCompareIndicator();
+    updateCompareLock();
+
+    if (!compareMode) {
+      selectPreset('all', document.querySelector('.preset-btn[onclick*="\'all\'"]'));
+    }
+  }
+
+  function toggleComparePreset(preset, btn) {
+    if (preset === 'all') { toggleCompare(); return; }
+
+    const idx = compareSet.indexOf(preset);
+    if (idx >= 0) {
+      // Never allow deselecting the last remaining preset — anchor must stay
+      if (compareSet.length === 1) return;
+      compareSet.splice(idx, 1);
+      btn.classList.remove('compare-selected');
+    } else if (compareSet.length < 2) {
+      compareSet.push(preset);
+      btn.classList.add('compare-selected');
+    }
+    // If already 2 selected, ignore — button is locked via CSS
+
+    updateCompareIndicator();
+    updateCompareLock();
+    renderCompare();
+  }
+
+  function updateCompareLock() {
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      const isSelected = b.classList.contains('compare-selected');
+      const isAll      = b.getAttribute('onclick') && b.getAttribute('onclick').includes("'all'");
+      if (isAll) {
+        // "Show all 10" is locked for the entire duration of compare mode
+        b.classList.toggle('compare-locked', compareMode);
+      } else {
+        // Other presets are locked only when 2 are already selected and this isn't one of them
+        b.classList.toggle('compare-locked', compareMode && compareSet.length === 2 && !isSelected);
+      }
+    });
+  }
+
+  // ── Reset preset to defaults ──────────────────────────────
+  function resetPreset() {
+    if (current === 'all') return;
+    const def = DEFAULTS[current];
+    if (!def) return;
+
+    document.getElementById('accent-picker').value     = def.accent;
+    document.getElementById('radius-slider').value     = def.radius;
+    document.getElementById('radius-slider').max       = def.radMax;
+    document.getElementById('radius-val').textContent  = def.radius + 'px';
+    setAccent(def.accent);
+    setRadius(def.radius);
+
+    // Reset animations to on
+    const motionInput = document.querySelector('input[onchange*="toggleMotion"]');
+    if (motionInput && !motionInput.checked) { motionInput.checked = true; toggleMotion(true); }
+  }
+
+  // ── Compare btn availability ──────────────────────────────
+  function updateCompareBtn() {
+    document.getElementById('compare-btn').classList.toggle('compare-disabled', current === 'all');
+  }
+
+  function renderCompare() {
+    const cards = document.querySelectorAll('.ds-card');
+    const grid  = document.getElementById('card-grid');
+
+    if (compareSet.length === 0) {
+      grid.style.gridTemplateColumns = 'repeat(3, 1fr)';
+      cards.forEach(c => { c.style.display = ''; c.classList.remove('focused'); setTimeout(() => c.classList.add('visible'), 20); });
+    } else if (compareSet.length === 1) {
+      grid.style.gridTemplateColumns = '1fr';
+      cards.forEach(c => {
+        if (c.id === 'card-' + compareSet[0]) { c.style.display = ''; c.classList.add('focused'); setTimeout(() => c.classList.add('visible'), 20); }
+        else { c.style.display = 'none'; c.classList.remove('visible', 'focused'); }
+      });
+    } else {
+      // Remove focused first so grid-column:1/-1 is released before layout recalc
+      cards.forEach(c => c.classList.remove('focused'));
+      grid.style.gridTemplateColumns = '1fr 1fr';
+      cards.forEach(c => {
+        if (compareSet.includes(c.id.replace('card-', ''))) { c.style.display = ''; }
+        else { c.style.display = 'none'; c.classList.remove('visible'); }
+      });
+      // Add visible in next frame so the browser commits layout before the transition fires
+      requestAnimationFrame(() => {
+        cards.forEach(c => {
+          if (compareSet.includes(c.id.replace('card-', ''))) c.classList.add('visible');
+        });
+      });
+    }
+  }
+
+  function updateCompareIndicator() {
+    document.getElementById('compare-indicator').textContent = `${compareSet.length} / 2`;
+    // Green only during the selection phase; once 2/2 is shown the button goes neutral
+    document.getElementById('compare-btn').classList.toggle('active', compareMode && compareSet.length < 2);
+  }
+
+  // ── Trait filters ────────────────────────────────────────────
+  function toggleTrait(trait, btn) {
+    if (compareMode) toggleCompare();
+    if (current !== 'all') {
+      current = 'all';
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('onclick') && b.getAttribute('onclick').includes("'all'"));
+      });
+      document.getElementById('customise-section').classList.remove('visible');
+      updatePrompt(null);
+    }
+
+    const idx = activeTraits.indexOf(trait);
+    if (idx >= 0) { activeTraits.splice(idx, 1); btn.classList.remove('active'); }
+    else          { activeTraits.push(trait);     btn.classList.add('active');   }
+
+    applyTraitFilter();
+    updateFooter(activeTraits.length === 0 ? 'all' : 'all');
+  }
+
+  function applyTraitFilter() {
+    const cards = document.querySelectorAll('.ds-card');
+    const grid  = document.getElementById('card-grid');
+    grid.style.gridTemplateColumns = 'repeat(3, 1fr)';
+
+    cards.forEach(c => {
+      const preset       = c.id.replace('card-', '');
+      const presetTraits = TRAITS[preset] || [];
+      const matches      = activeTraits.length === 0 || activeTraits.every(t => presetTraits.includes(t));
+      if (matches) { c.style.display = ''; c.classList.remove('focused'); setTimeout(() => c.classList.add('visible'), 20); }
+      else         { c.style.display = 'none'; c.classList.remove('visible', 'focused'); }
+    });
+  }
+
+  function clearTraits() {
+    activeTraits = [];
+    document.querySelectorAll('.trait-chip').forEach(c => c.classList.remove('active'));
+  }
+
+  // ── Prompt snippet ───────────────────────────────────────────
+  function updatePrompt(name) {
+    const box = document.getElementById('prompt-box');
+    if (!name) box.innerHTML = 'Pick a preset on the left,<br>then copy this prompt.';
+    else       box.innerHTML = `Use the <strong>${name}</strong> design system.`;
+  }
+
+  // ── Accent colour ────────────────────────────────────────────
+  function setAccent(value) {
+    if (current === 'all') return;
+    const card = document.getElementById('card-' + current);
+    if (!card) return;
+    card.style.setProperty('--acc', value);
+    const lum = luminance(value);
+    if (['bold','data-dense','cinematic'].includes(current))
+      card.style.setProperty('--acc-fg', lum > 0.4 ? '#0A0A0A' : '#F5F5F5');
+    if (['warm','glass','playful','cult-indie'].includes(current)) {
+      card.style.setProperty('--acc-l', hexToRgba(value, 0.12));
+      card.style.setProperty('--acc-h', darken(value, 20));
+    }
+  }
+
+  // ── Radius ───────────────────────────────────────────────────
+  function setRadius(value) {
+    if (current === 'all') return;
+    const card = document.getElementById('card-' + current);
+    if (!card) return;
+    card.style.setProperty('--rad', value + 'px');
+    card.style.setProperty('--rad-lg', Math.round(value * 1.6) + 'px');
+    document.getElementById('radius-val').textContent = value + 'px';
+  }
+
+  // ── Motion toggle ────────────────────────────────────────────
+  function toggleMotion(on) { document.body.classList.toggle('no-motion', !on); }
+
+  // ── Colour helpers ───────────────────────────────────────────
+  function luminance(hex) {
+    const r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+    return 0.2126*r + 0.7152*g + 0.0722*b;
+  }
+  function darken(hex, amt) {
+    return '#' + ['1','3','5'].map((_,i) => Math.max(0, parseInt(hex.slice(1+i*2,3+i*2),16)-amt).toString(16).padStart(2,'0')).join('');
+  }
+  function hexToRgba(hex, a) {
+    const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  // ── Focus sequence (Option 5) ────────────────────────────────
+  const SEQUENCES = {
+    minimal:           { msg: 'Summarise the key findings across the last 3 papers.' },
+    warm:              { msg: 'I had a really rough day today.' },
+    bold:              { msg: 'deploy --env production --confirm' },
+    'data-dense':      { msg: 'Show P99 latency for the last hour.' },
+    glass:             { msg: "What's on my schedule today?" },
+    playful:           { msg: "What's my current streak?" },
+    cinematic:         { msg: 'Review my latest edit for act two.' },
+    'neon-brutalist':  { msg: 'SHOW Q3 CHURN COHORT' },
+    'cult-indie':      { msg: "What's the strongest argument in chapter three?" },
+    'luthen-dataplay': { msg: 'Who are the top 5 users this month?' },
+  };
+
+  let _seqTimer = null;
+
+  function playSequence(preset) {
+    if (document.body.classList.contains('no-motion')) return;
+    if (_seqTimer) { clearTimeout(_seqTimer); _seqTimer = null; }
+
+    const card = document.getElementById('card-' + preset);
+    const seq  = SEQUENCES[preset];
+    if (!card || !seq) return;
+
+    const inp = card.querySelector('.inp');
+    if (!inp) return;
+
+    // Identify the response element to flash on "send"
+    const responseEl = card.querySelector('.agent-card, .msg:last-of-type, .chat-r:last-of-type, .metrics');
+
+    // Step 1 — type the message into the input after a short delay
+    _seqTimer = setTimeout(() => {
+      typeInto(inp, seq.msg, () => {
+        // Step 2 — flash the send button
+        const btn = card.querySelector('.btn, .send-btn');
+        if (btn) btn.classList.add('ds-seq-send');
+        _seqTimer = setTimeout(() => {
+          if (btn) btn.classList.remove('ds-seq-send');
+          inp.value = '';
+
+          // Step 3 — animate the response appearing
+          if (responseEl) {
+            responseEl.classList.remove('ds-seq-response');
+            void responseEl.offsetWidth; // force reflow so animation restarts
+            responseEl.classList.add('ds-seq-response');
+            _seqTimer = setTimeout(() => responseEl.classList.remove('ds-seq-response'), 600);
+          }
+        }, 380);
+      });
+    }, 700);
+  }
+
+  function typeInto(input, text, callback) {
+    input.value = '';
+    let i = 0;
+    const iv = setInterval(() => {
+      if (i < text.length) { input.value += text[i++]; }
+      else {
+        clearInterval(iv);
+        setTimeout(callback, 180);
+      }
+    }, 38);
+  }
+</script>
+</body>
+</html>

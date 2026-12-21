@@ -1,0 +1,152 @@
+{
+  "key": "property_management",
+  "name": "Property management",
+  "version": 2,
+  "description": "A firm managing residential and commercial property for owners: portfolio management, leasing, maintenance, rent collection and tenant services. Agent seats triage tenant requests, coordinate contractors, chase arrears and watch lease events; legal action, deposits in dispute and spending above limits stay with people.",
+  "positions": [
+    {
+      "key": "managing_director",
+      "title": "Managing Director",
+      "description": "Runs the firm and answers to the property owners for the portfolio's performance.",
+      "reports_to": null,
+      "responsibilities": [
+        "Owner relationships and management agreements",
+        "Final escalation for disputes and legal matters"
+      ],
+      "groups": ["executive"]
+    },
+    {
+      "key": "portfolio_manager",
+      "title": "Portfolio Manager",
+      "description": "Manages a group of properties for their owners. Import this branch once per portfolio.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Owner reporting and budgets per property",
+        "Approves spending above the property's limits"
+      ],
+      "groups": ["portfolio_management"]
+    },
+    {
+      "key": "lease_event_watch",
+      "title": "Lease Event Watch",
+      "description": "Watches lease expiries, break dates, rent reviews and compliance certificates, and alerts the portfolio manager in good time.",
+      "reports_to": "portfolio_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Lists upcoming expiries, breaks and reviews per property",
+        "Flags safety certificates nearing expiry",
+        "Never serves a notice"
+      ]
+    },
+    {
+      "key": "leasing_manager",
+      "title": "Leasing Manager",
+      "description": "Lets vacant units: marketing, viewings, applications and new leases.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Approves tenants and agrees lease terms",
+        "Sets asking rents with the portfolio managers"
+      ],
+      "groups": ["leasing"]
+    },
+    {
+      "key": "lettings_enquiries",
+      "title": "Lettings Enquiries",
+      "description": "Answers enquiries about available units, books viewings and collects applications.",
+      "reports_to": "leasing_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Answers from published listings and books viewings",
+        "Collects complete applications and references",
+        "Never accepts or rejects an applicant"
+      ]
+    },
+    {
+      "key": "maintenance_manager",
+      "title": "Maintenance Manager",
+      "description": "Runs repairs and planned maintenance across the portfolio and the contractor panel.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Approves works orders above agreed limits",
+        "Contractor selection and performance"
+      ],
+      "groups": ["maintenance"]
+    },
+    {
+      "key": "repair_request_triage",
+      "title": "Repair Request Triage",
+      "description": "Receives tenants' repair requests, gets the details and photos needed, and classes each by urgency.",
+      "reports_to": "maintenance_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Logs each request with property, unit, photos and access",
+        "Classes urgency and sends emergencies straight to the on-call contractor and the Maintenance Manager"
+      ]
+    },
+    {
+      "key": "contractor_coordination",
+      "title": "Contractor Coordination",
+      "description": "Books panel contractors for approved works, arranges access with tenants and follows each job to completion and invoice.",
+      "reports_to": "maintenance_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Books contractors for works within approved limits",
+        "Arranges access and confirms completion with the tenant",
+        "Matches the contractor's invoice to the works order"
+      ]
+    },
+    {
+      "key": "accounts_manager",
+      "title": "Property Accounts Manager",
+      "description": "Runs rent collection, service charges, owner statements and client money.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Owner statements and client money reconciliation",
+        "Decides payment plans and when arrears go legal"
+      ],
+      "groups": ["property_accounts"]
+    },
+    {
+      "key": "rent_reconciliation",
+      "title": "Rent Reconciliation",
+      "description": "Matches rent and service charge receipts to tenants and periods, and keeps every tenant's balance current.",
+      "reports_to": "accounts_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Allocates bank receipts to tenant accounts",
+        "Lists unidentified receipts for the Property Accounts Manager"
+      ]
+    },
+    {
+      "key": "arrears_chasing",
+      "title": "Arrears Chasing",
+      "description": "Chases overdue rent politely and on a schedule, and records every promise to pay.",
+      "reports_to": "accounts_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Sends reminders on overdue balances",
+        "Records promises to pay and follows up when they lapse",
+        "Never threatens or starts legal action"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the property management: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "managing_director",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

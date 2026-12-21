@@ -1,0 +1,49 @@
+# Builds the documentation site (mkdocs.yml) and publishes it to GitHub Pages.
+# Runs only in the Cradle 2.0 repository itself: a project started from Cradle
+# copies this file but skips the job.
+name: Docs site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'DarshanaSamanpura/Cradle-2.0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install mkdocs-material==9.*
+      - name: Assemble site sources
+        run: |
+          cp -r docs website/docs
+          cp README.md website/readme.md
+          cp CHANGELOG.md website/changelog.md
+          cp CLAUDE.md website/claude.md
+      - run: mkdocs build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,100 @@
+# Cradle 2.0 documentation site, published to GitHub Pages by
+# .github/workflows/pages.yml. The site's own pages live in website/; the
+# workflow copies docs/, README.md, CHANGELOG.md and CLAUDE.md in beside them
+# at build time, so docs/ stays exactly what a Cradle project ships with.
+site_name: Cradle 2.0
+site_description: Build governed, AI-native business applications with AI coding agents.
+site_author: Darshana Samanpura
+site_url: https://darshanasamanpura.github.io/Cradle-2.0/
+repo_url: https://github.com/DarshanaSamanpura/Cradle-2.0
+repo_name: DarshanaSamanpura/Cradle-2.0
+edit_uri: ""
+docs_dir: website
+copyright: Copyright &copy; 2026 Darshana Samanpura &middot; Code licensed under Apache-2.0
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+
+validation:
+  links:
+    not_found: info
+    unrecognized_links: info
+    absolute_links: info
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Quickstart: readme.md
+      - Changelog: changelog.md
+  - The book: book.md
+  - Sample app: garage-desk.md
+  - Guides:
+      - docs/guides/DEVELOPER-SETUP.md
+      - docs/guides/DEV-ENVIRONMENT.md
+      - docs/guides/SEED-AUTHORING.md
+      - docs/guides/BACKEND-RECIPES.md
+      - docs/guides/PROMPT-COOKBOOK.md
+      - docs/guides/VIRTUAL-EMPLOYEES-FRONTEND.md
+      - docs/guides/AUTHZ-FRONTEND.md
+      - docs/guides/FRONTEND-CONFORMANCE.md
+      - docs/guides/BRD-AUTHORIZATION-QUESTIONS.md
+      - docs/guides/VOICE-FEATURES.md
+      - docs/guides/UPGRADING-CRADLE.md
+      - docs/guides/UPGRADING-CRADLE-PATCH.md
+      - docs/guides/RELEASING-CRADLE.md
+  - Reference:
+      - docs/reference/HIPPODB.md
+      - docs/reference/AUTHORIZATION.md
+      - docs/reference/AGENT-RUNTIME.md
+      - docs/reference/VIRTUAL-EMPLOYEES.md
+      - docs/reference/EVENT-DRIVEN-WORK.md
+      - docs/reference/INBOX.md
+      - docs/reference/CLIENT-REQUESTS.md
+      - docs/reference/FABRIC-NAMING.md
+      - docs/reference/STATIC-ANALYSIS-OVERVIEW.md
+  - Working with Claude Code:
+      - CLAUDE.md: claude.md
+      - docs/protocols/BRD-INTERVIEW.md
+      - docs/protocols/DEVELOPMENT-PLAN.md
+      - docs/protocols/CLIENT-REQUEST-INTAKE.md
+      - docs/protocols/AGENT-MD-RECONCILE.md
+      - docs/protocols/SDK-LINKAGE.md
+      - docs/protocols/LLM-ROUTING.md
+      - docs/protocols/STATIC-ANALYSIS.md
+      - docs/protocols/HARDENING-TASKS.md
+      - docs/protocols/LOGGING.md
+      - docs/protocols/REPORTING.md
+  - Decisions:
+      - docs/decisions/CRADLE-DECISIONS.md

@@ -1,0 +1,4 @@
+# This directory holds daily HippoDb operation logs (YYYY-MM-DD.log).
+# Files are gitignored via *.log in the root .gitignore.
+# This .gitkeep ensures the directory is tracked so logging_config.py
+# can write here without needing to create it on first run.

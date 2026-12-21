@@ -1,0 +1,151 @@
+{
+  "key": "manufacturing_plant",
+  "name": "Manufacturing plant",
+  "version": 2,
+  "description": "A manufacturing site: production, planning, procurement, quality and maintenance. Agent seats chase suppliers, triage quality deviations, watch equipment and plan materials; releasing product, stopping a line and safety decisions stay with people.",
+  "positions": [
+    {
+      "key": "plant_manager",
+      "title": "Plant Manager",
+      "description": "Runs the plant and answers for safety, output, quality and cost.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets production targets and the plant budget",
+        "Final escalation for safety, quality and supply issues"
+      ],
+      "groups": ["plant_management"]
+    },
+    {
+      "key": "production_manager",
+      "title": "Production Manager",
+      "description": "Runs the production lines and shift teams.",
+      "reports_to": "plant_manager",
+      "responsibilities": [
+        "Shift staffing and line performance",
+        "Decides on line stops and restarts"
+      ],
+      "groups": ["production"]
+    },
+    {
+      "key": "shift_handover",
+      "title": "Shift Handover",
+      "description": "Assembles each shift's handover — output against plan, stoppages, open issues — from the line records, for the incoming supervisor.",
+      "reports_to": "production_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Summarises output, scrap and downtime per line",
+        "Lists issues still open at shift end"
+      ]
+    },
+    {
+      "key": "planning_manager",
+      "title": "Planning Manager",
+      "description": "Owns the production schedule and materials plan.",
+      "reports_to": "plant_manager",
+      "responsibilities": [
+        "Approves the weekly production schedule",
+        "Balances customer orders against capacity"
+      ],
+      "groups": ["planning"]
+    },
+    {
+      "key": "materials_planning",
+      "title": "Materials Planning",
+      "description": "Explodes the schedule into material requirements, compares them with stock and open orders, and proposes purchase requisitions.",
+      "reports_to": "planning_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Calculates material requirements per schedule",
+        "Proposes requisitions for shortfalls",
+        "Flags schedule changes that materials cannot support"
+      ]
+    },
+    {
+      "key": "procurement_manager",
+      "title": "Procurement Manager",
+      "description": "Buys materials and services and manages suppliers.",
+      "reports_to": "plant_manager",
+      "responsibilities": [
+        "Approves purchase orders and supplier terms",
+        "Supplier selection and performance"
+      ],
+      "groups": ["procurement"]
+    },
+    {
+      "key": "supplier_chasing",
+      "title": "Supplier Chasing",
+      "description": "Chases suppliers for order confirmations, delivery dates and certificates of conformity.",
+      "reports_to": "procurement_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Follows up unconfirmed and late orders",
+        "Requests missing certificates before goods arrive",
+        "Warns planning of delays that hit the schedule"
+      ]
+    },
+    {
+      "key": "quality_manager",
+      "title": "Quality Manager",
+      "description": "Answers for product quality, the quality system and customer complaints about quality.",
+      "reports_to": "plant_manager",
+      "responsibilities": [
+        "Releases or holds product",
+        "Leads investigations and corrective actions"
+      ],
+      "groups": ["quality"]
+    },
+    {
+      "key": "deviation_triage",
+      "title": "Deviation Triage",
+      "description": "Receives non-conformance reports from the lines, inspection and customers, completes them from the records, and routes each for investigation.",
+      "reports_to": "quality_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Logs each deviation with batch, line and evidence",
+        "Links repeats of the same defect",
+        "Never releases or rejects product"
+      ]
+    },
+    {
+      "key": "maintenance_manager",
+      "title": "Maintenance Manager",
+      "description": "Keeps equipment safe and running: planned maintenance, breakdowns and spares.",
+      "reports_to": "plant_manager",
+      "responsibilities": [
+        "Maintenance plan and engineers",
+        "Spare parts stock"
+      ],
+      "groups": ["maintenance"]
+    },
+    {
+      "key": "equipment_watch",
+      "title": "Equipment Watch",
+      "description": "Watches equipment readings, run hours and maintenance due dates, and raises work requests before a failure or an overdue service.",
+      "reports_to": "maintenance_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Flags readings outside normal ranges",
+        "Raises work requests for maintenance falling due",
+        "Never isolates or restarts equipment"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the manufacturing plant: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "plant_manager",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

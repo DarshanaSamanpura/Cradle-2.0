@@ -1,0 +1,165 @@
+{
+  "key": "hotel",
+  "name": "Hotel",
+  "version": 2,
+  "description": "A full-service hotel: front office and reservations, housekeeping, food and beverage, revenue and finance. Agent seats take reservations, triage guest requests, schedule housekeeping and reconcile night audit; rates outside policy, guest complaints and safety stay with people.",
+  "positions": [
+    {
+      "key": "general_manager",
+      "title": "General Manager",
+      "description": "Runs the hotel and answers for guest satisfaction, safety and profit.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets budgets and service standards",
+        "Final escalation for guest and operational issues"
+      ],
+      "groups": ["hotel_management"]
+    },
+    {
+      "key": "front_office_manager",
+      "title": "Front Office Manager",
+      "description": "Runs reception, concierge and reservations.",
+      "reports_to": "general_manager",
+      "responsibilities": [
+        "Front desk staffing and service",
+        "Decides upgrades, late check-outs and compensation outside policy"
+      ],
+      "groups": ["front_office"]
+    },
+    {
+      "key": "reservations_desk",
+      "title": "Reservations Desk",
+      "description": "Takes, changes and cancels bookings by phone, email and chat at the rates and rules currently loaded.",
+      "reports_to": "front_office_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Books rooms at published rates and conditions",
+        "Records special requests on the reservation",
+        "Passes group bookings and rate requests outside policy to the Front Office Manager"
+      ]
+    },
+    {
+      "key": "guest_request_triage",
+      "title": "Guest Request Triage",
+      "description": "Receives guests' requests and problems from messaging and phone during the stay, and routes each to the department that fixes it.",
+      "reports_to": "front_office_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Logs each request with room, urgency and department",
+        "Follows up until the guest's request is closed",
+        "Passes complaints and anything about safety to the duty manager at once"
+      ]
+    },
+    {
+      "key": "executive_housekeeper",
+      "title": "Executive Housekeeper",
+      "description": "Runs housekeeping and laundry and answers for room readiness and cleanliness.",
+      "reports_to": "general_manager",
+      "responsibilities": [
+        "Housekeeping rota and room inspections",
+        "Lost property and linen stock"
+      ],
+      "groups": ["housekeeping"]
+    },
+    {
+      "key": "room_status_coordination",
+      "title": "Room Status Coordination",
+      "description": "Plans each day's cleaning order from departures and arrivals, and keeps room status current between housekeeping and the front desk.",
+      "reports_to": "executive_housekeeper",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Orders rooms by early arrivals and priority guests",
+        "Chases rooms not ready by arrival time",
+        "Reports maintenance faults found during cleaning"
+      ]
+    },
+    {
+      "key": "food_and_beverage_manager",
+      "title": "Food and Beverage Manager",
+      "description": "Runs restaurants, bars, room service and banqueting.",
+      "reports_to": "general_manager",
+      "responsibilities": [
+        "Menus, F&B staffing and costs",
+        "Banqueting events and their contracts"
+      ],
+      "groups": ["food_and_beverage"]
+    },
+    {
+      "key": "event_coordination",
+      "title": "Event Coordination",
+      "description": "Collects final numbers, menus and set-up details from event organisers and turns them into instructions for the kitchen and banqueting teams.",
+      "reports_to": "food_and_beverage_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Chases organisers for final details by the agreed deadlines",
+        "Issues event sheets to kitchen and banqueting",
+        "Never changes a contracted price"
+      ]
+    },
+    {
+      "key": "revenue_manager",
+      "title": "Revenue Manager",
+      "description": "Sets room rates and availability across channels and answers for revenue per room.",
+      "reports_to": "general_manager",
+      "responsibilities": [
+        "Sets rates and restrictions",
+        "Manages distribution channels"
+      ],
+      "groups": ["revenue"]
+    },
+    {
+      "key": "rate_parity_watch",
+      "title": "Rate Parity Watch",
+      "description": "Watches the hotel's rates and availability on every booking channel and alerts when one differs from what was set.",
+      "reports_to": "revenue_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Compares channel rates with the rate plan",
+        "Alerts on parity breaks and closed-out rooms",
+        "Never changes a rate"
+      ]
+    },
+    {
+      "key": "financial_controller",
+      "title": "Financial Controller",
+      "description": "Runs the hotel's accounts, night audit and payments.",
+      "reports_to": "general_manager",
+      "responsibilities": [
+        "Night audit sign-off and month-end",
+        "Supplier payments and credit control"
+      ],
+      "groups": ["finance"]
+    },
+    {
+      "key": "night_audit_reconciliation",
+      "title": "Night Audit Reconciliation",
+      "description": "Reconciles the day's room charges, outlet sales and payments, and lists every difference for the controller.",
+      "reports_to": "financial_controller",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches posted charges with occupancy and outlet sales",
+        "Matches payments with card and cash settlements",
+        "Sends unexplained differences to the Financial Controller"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the hotel: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "general_manager",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

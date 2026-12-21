@@ -1,0 +1,246 @@
+[project]
+name = "cradle-agent"
+version = "0.1.0"
+description = "A HippoDb agent scaffolded by Cradle. See AGENT.md for the BRD."
+requires-python = ">=3.12"
+dependencies = [
+    # SDK is a public PyPI package, pinned exactly. Bump deliberately with
+    # `cd backend && uv add hippodb-agent-sdk==<new-version>`, never a range.
+    "hippodb-agent-sdk==1.3.0",
+    # Add production deps here with `cd backend && uv add <pkg>`.
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "python-multipart>=0.0.12",
+    "PyJWT>=2.9.0",
+    "bcrypt>=4.2.0",
+    "httpx>=0.27.0",
+    "psycopg[binary]>=3.2.0",
+    "psycopg-pool>=3.2.0",
+    # Event bus transport when EVENT_BUS=redis. Imported lazily, so the default
+    # in-memory bus never touches it — see agent/events/factory.py.
+    "redis>=5.2.0",
+    # Agent limits: conditions on a delegation, evaluated at the gate
+    # (agent/authz/conditions.py, CRADLE-DECISIONS.md #30). Pinned exactly — 0.1.x, so
+    # bump deliberately and re-run the conditions tests.
+    "cel-expr-python==0.1.3",
+    # Scheduled work: RFC 5545 recurrence rules (agent/seats/recurrence.py), and
+    # the IANA time zones zoneinfo needs on Windows. Both were already installed
+    # transitively; pinned directly because Cradle now imports them.
+    "python-dateutil>=2.9.0",
+    "tzdata>=2024.1",
+    "ag-ui-protocol==1.0.0",
+]
+
+[project.optional-dependencies]
+# Dev/test tools — installed via `uv pip install -e ".[dev]"` (make install).
+# Add new dev tools with `uv pip install <pkg>` (not `uv add`) — they are not
+# needed in production and should not go into [project.dependencies].
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=5.0.0",
+    "pytest-mock>=3.14.0",
+    "ruff>=0.7.0",
+    "mypy>=1.13.0",
+    "bandit>=1.8.0",
+    "pip-audit>=2.7.0",
+    # Spins a throwaway postgres container for the suite — see conftest.py.
+    # Requires a running Docker daemon; the suite says so loudly if absent.
+    # The redis extra backs the event-bus contract suite the same way.
+    "testcontainers[postgres,redis]>=4.8.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# Pyproject lives at backend/, so "." here is backend/.
+where = ["."]
+include = ["agent*"]
+exclude = ["tests*", "scripts*"]
+
+[tool.setuptools.package-data]
+# Migrations are SQL files, not modules, so a non-editable install would drop
+# them without this. See agent/migrate.py.
+agent = ["migrations/*.sql", "org_templates/*.json"]
+
+# ──────────────────────────────────────────────────────────────────
+#  Test + coverage configuration
+#  80% coverage on agent/ is MANDATORY. Editor runs and CI both honor this.
+# ──────────────────────────────────────────────────────────────────
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = [
+    "-q",
+    "--strict-markers",
+    "--cov=agent",
+    "--cov-report=term-missing",
+    "--cov-report=html:htmlcov",
+    "--cov-fail-under=80",
+]
+asyncio_mode = "auto"
+markers = [
+    "integration: tests that require a running HippoDb",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["agent"]
+omit = [
+    "agent/__init__.py",
+    "*/tests/*",
+]
+
+[tool.coverage.report]
+precision = 1
+skip_covered = false
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    # Protocol method stub bodies — `...` on its own line
+    '^\s*\.\.\.\s*$',
+]
+fail_under = 80
+
+# ──────────────────────────────────────────────────────────────────
+#  Lint
+# ──────────────────────────────────────────────────────────────────
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C90"]
+ignore = ["E501"]
+
+# Cyclomatic complexity gate — see backend/CLAUDE.md "Guiding principles / Size thresholds".
+# A function above this is doing more than one thing; split it instead of raising the limit.
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+# scripts/ can hold canonical, copied-not-owned files (e.g. hq_report.py, whose own
+# docstring says "do not edit a copy in place" — the canonical source lives in the
+# Luthen HQ repo and is pulled in verbatim via `--update`). Complexity is a local
+# style opinion about code we don't control the shape of; E/F/W/I/B/UP still apply.
+# Same rationale [tool.bandit]'s exclude_dirs already applies to all of scripts/.
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["C901"]
+
+# ──────────────────────────────────────────────────────────────────
+#  Type checking — mypy
+#  Run: make typecheck  (or: backend/.venv/bin/mypy agent)
+# ──────────────────────────────────────────────────────────────────
+
+[tool.mypy]
+python_version = "3.12"
+# Third-party packages (SDK, FastAPI stubs) may be missing — don't fail on them.
+ignore_missing_imports = true
+warn_unused_configs = true
+# Check function bodies even without annotations — catches obvious errors.
+check_untyped_defs = true
+# Don't require every function to be annotated; tighten per-agent as types mature.
+disallow_untyped_defs = false
+
+# ──────────────────────────────────────────────────────────────────
+#  Security scanning — bandit
+#  Run: backend/.venv/bin/bandit -q -r agent
+#  See docs/STATIC-ANALYSIS.md for the full protocol.
+# ──────────────────────────────────────────────────────────────────
+
+[tool.bandit]
+exclude_dirs = ["tests", "scripts", ".venv"]
+skips = [
+    "B101",  # assert_used — asserts are intentional in business logic
+    "B104",  # hardcoded_bind_all_interfaces — FastAPI dev bind is expected
+]
+
+# ──────────────────────────────────────────────────────────────────
+#  Auth coverage — make audit Task 5
+#  Routes listed here are intentionally public when FABRIC_STRATEGY=per-user.
+#  Format: "METHOD /path" (exact match, case-insensitive method).
+#  Only add a route here if it cannot carry user-specific data AND cannot
+#  be abused by an unauthenticated caller.
+# ──────────────────────────────────────────────────────────────────
+
+[tool.cradle.auth]
+public_routes = [
+    "GET /api/health",
+    "GET /api/health/ready",
+    "POST /api/register",
+    "POST /api/login",
+]
+# Routers that are only mounted when FABRIC_STRATEGY=single, so their routes do
+# not exist in per-user mode. auth_routes.create_router picks between these.
+single_fabric_routers = ["single_router"]
+
+# ──────────────────────────────────────────────────────────────────
+#  Authorization build gates — make audit Task 9
+#  See docs/protocols/HARDENING-TASKS.md Task 9 and scripts/audit_authz.py.
+#  adapter_db_access: routes/toolkits allowed to touch the database directly,
+#  because they run before any principal exists or provide the connection.
+#  Everything else reaches data through agent/services/.
+# ──────────────────────────────────────────────────────────────────
+
+[tool.cradle.authz]
+adapter_db_access = [
+    "agent/routes/auth_routes.py",
+    "agent/routes/dependencies.py",
+    # Choosing a seat runs before a principal exists: someone holding several
+    # seats is refused by get_principal until they have chosen one here.
+    "agent/routes/seat_routes.py",
+]
+# Task 9f: tools allowed without a capability. Only memory tools belong here; the
+# SDK's own and memory_anchor live outside the scanned folders and need no entry.
+memory_tools = []
+
+
+# ──────────────────────────────────────────────────────────────────
+#  Accepted dependency risks — make audit Task 8
+#  Each entry: the package, why it is accepted, and when to look again.
+#  Past review_by the finding fails the audit again. Keep reasons honest.
+# ──────────────────────────────────────────────────────────────────
+[tool.cradle.audit]
+accepted_npm = [
+    { package = "braces", review_by = "2026-12-31", reason = "Tailwind v3's file watcher (chokidar, micromatch, fast-glob); build-time DoS only, never shipped. Fixed only by Tailwind 4, a locked-stack change taken as its own work" },
+    { package = "chokidar", review_by = "2026-12-31", reason = "via braces — Tailwind v3 build tooling" },
+    { package = "micromatch", review_by = "2026-12-31", reason = "via braces — Tailwind v3 build tooling" },
+    { package = "fast-glob", review_by = "2026-12-31", reason = "via braces — Tailwind v3 build tooling" },
+    { package = "tailwindcss", review_by = "2026-12-31", reason = "flagged for braces and postcss-selector-parser; v3 is a locked stack choice until the Tailwind 4 migration" },
+    { package = "postcss-selector-parser", review_by = "2026-12-31", reason = "Tailwind v3's postcss-nested; build-time CPU DoS on crafted CSS only. Fixed only by Tailwind 4" },
+    { package = "postcss-nested", review_by = "2026-12-31", reason = "via postcss-selector-parser — Tailwind v3 build tooling" },
+    # zod 3.25 (its zod/v4 core): an array that fails validation item by item builds
+    # one issue per item with no cap — memory exhaustion (GHSA-mrhx-c7xc-m3w5, fixed
+    # only in zod 4.6.6). Accepted by the developer 2026-11-04: it runs only in the
+    # browser, on events from Cradle's own server, which never sends large arrays and
+    # caps what it sends (CRADLE-DECISIONS.md #112); reaching it means controlling that
+    # server or its TLS connection — deployment security's to prevent. Re-check when
+    # @ag-ui moves to zod 4, and before the client talks to any server but Cradle's.
+    { package = "zod", review_by = "2026-12-31", reason = "AG-UI client in the browser, validating Cradle's own server's events; fixed only by zod 4 (GHSA-mrhx-c7xc-m3w5)" },
+    { package = "@ag-ui/client", review_by = "2026-12-31", reason = "via zod — see zod" },
+    { package = "@ag-ui/proto", review_by = "2026-12-31", reason = "via zod — see zod" },
+    { package = "@ag-ui/encoder", review_by = "2026-12-31", reason = "via @ag-ui/proto → zod — see zod" },
+    # minimatch (GHSA-g3hv-75wg-m249) through eslint and typescript-eslint: development
+    # tooling, run on developers' machines over our own code, never shipped. npm's only
+    # "fix" is a downgrade to an older major. Accepted by the developer 2026-11-04.
+    { package = "minimatch", review_by = "2026-12-31", reason = "eslint/typescript-eslint dev tooling only, never shipped (GHSA-g3hv-75wg-m249)" },
+    { package = "eslint", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "eslint-plugin-react-refresh", review_by = "2026-12-31", reason = "via eslint — dev tooling" },
+    { package = "typescript-eslint", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@typescript-eslint/eslint-plugin", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@typescript-eslint/parser", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@typescript-eslint/type-utils", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@typescript-eslint/typescript-estree", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@typescript-eslint/utils", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@eslint-community/eslint-utils", review_by = "2026-12-31", reason = "via eslint — dev tooling" },
+    { package = "@eslint/config-array", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+    { package = "@eslint/eslintrc", review_by = "2026-12-31", reason = "via minimatch — dev tooling" },
+]

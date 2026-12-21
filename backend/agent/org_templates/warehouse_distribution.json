@@ -1,0 +1,163 @@
+{
+  "key": "warehouse_distribution",
+  "name": "Warehouse and distribution",
+  "version": 2,
+  "description": "A distribution centre: inbound, inventory, picking and packing, outbound and transport, and customer service. Agent seats reconcile receipts, watch stock, book carriers and answer order queries; physical safety, stock write-offs and carrier contracts stay with people.",
+  "positions": [
+    {
+      "key": "site_general_manager",
+      "title": "Site General Manager",
+      "description": "Runs the distribution centre and answers for service levels, safety and cost.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets service targets with customers",
+        "Final escalation for operational and safety issues"
+      ],
+      "groups": ["site_management"]
+    },
+    {
+      "key": "inbound_manager",
+      "title": "Inbound Manager",
+      "description": "Runs goods receiving: dock bookings, unloading, checking and put-away.",
+      "reports_to": "site_general_manager",
+      "responsibilities": [
+        "Dock schedule and receiving teams",
+        "Decides on damaged or short deliveries"
+      ],
+      "groups": ["inbound"]
+    },
+    {
+      "key": "dock_booking",
+      "title": "Dock Booking",
+      "description": "Books suppliers' delivery slots against dock capacity and confirms them with the haulier.",
+      "reports_to": "inbound_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Offers and confirms delivery slots within dock capacity",
+        "Reschedules missed slots and records no-shows"
+      ]
+    },
+    {
+      "key": "receiving_reconciliation",
+      "title": "Receiving Reconciliation",
+      "description": "Reconciles what was received with the advance shipping notice and purchase order, and lists every discrepancy.",
+      "reports_to": "inbound_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches received quantities with the notice and the order",
+        "Raises shortages, overages and damage for the Inbound Manager",
+        "Never adjusts stock itself"
+      ]
+    },
+    {
+      "key": "inventory_controller",
+      "title": "Inventory Controller",
+      "description": "Answers for stock accuracy: cycle counts, adjustments and replenishment.",
+      "reports_to": "site_general_manager",
+      "responsibilities": [
+        "Approves stock adjustments and write-offs",
+        "Runs cycle counts"
+      ],
+      "groups": ["inventory"]
+    },
+    {
+      "key": "stock_watch",
+      "title": "Stock Watch",
+      "description": "Watches stock levels, pick-face replenishment and slow or expiring stock, and alerts before an order cannot be filled.",
+      "reports_to": "inventory_controller",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Forecasts pick-face and stock-outs from open orders",
+        "Flags stock nearing expiry or not moving",
+        "Proposes cycle counts where records look wrong"
+      ]
+    },
+    {
+      "key": "operations_manager",
+      "title": "Warehouse Operations Manager",
+      "description": "Runs picking, packing and dispatch shifts.",
+      "reports_to": "site_general_manager",
+      "responsibilities": [
+        "Shift plans and labour allocation",
+        "Pick accuracy and dispatch cut-offs"
+      ],
+      "groups": ["operations"]
+    },
+    {
+      "key": "transport_manager",
+      "title": "Transport Manager",
+      "description": "Runs outbound transport: own fleet, carriers, routes and proof of delivery.",
+      "reports_to": "site_general_manager",
+      "responsibilities": [
+        "Carrier contracts and rates",
+        "Route planning and delivery performance"
+      ],
+      "groups": ["transport"]
+    },
+    {
+      "key": "carrier_booking",
+      "title": "Carrier Booking",
+      "description": "Books carriers for outbound loads at contracted rates, chases collection confirmations and tracks deliveries to proof of delivery.",
+      "reports_to": "transport_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Books loads with contracted carriers at contracted rates",
+        "Chases collection times and missing proofs of delivery",
+        "Passes loads no contracted carrier will take to the Transport Manager"
+      ]
+    },
+    {
+      "key": "freight_invoice_matching",
+      "title": "Freight Invoice Matching",
+      "description": "Matches carrier invoices to booked loads, rates and proofs of delivery.",
+      "reports_to": "transport_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches each charge to a booking and contracted rate",
+        "Flags surcharges and duplicates for the Transport Manager"
+      ]
+    },
+    {
+      "key": "customer_service_manager",
+      "title": "Customer Service Manager",
+      "description": "Answers for customers' orders, queries and claims.",
+      "reports_to": "site_general_manager",
+      "responsibilities": [
+        "Handles complaints and claims",
+        "Agrees order changes outside standard rules"
+      ],
+      "groups": ["customer_service"]
+    },
+    {
+      "key": "order_query_desk",
+      "title": "Order Query Desk",
+      "description": "Answers customers on order status, delivery times and proof of delivery, and logs claims for the Customer Service Manager.",
+      "reports_to": "customer_service_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Answers status and delivery questions from the record",
+        "Logs damage and shortage claims with evidence",
+        "Never agrees a credit or refund"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the warehouse and distribution: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "site_general_manager",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

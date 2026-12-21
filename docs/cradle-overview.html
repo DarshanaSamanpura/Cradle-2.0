@@ -1,0 +1,1345 @@
+<title>Cradle — Hipo Agent Platform</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ground:   #EDEBE4;
+  --sidebar:  #1C1C1E;
+  --text:     #1a1a1a;
+  --text-dim: #666;
+  --border:   rgba(0,0,0,0.10);
+  --accent:      #C8FF00;
+  --accent-fg:   #0A0A0A;
+  --accent-text: #3E5200; /* darker readable variant for light backgrounds */
+  --mono:     ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, Monaco, monospace;
+  --sans:     system-ui, -apple-system, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--ground);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── LAYOUT ── */
+.layout { display: flex; min-height: 100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--sidebar);
+  color: #F5F5F5;
+  padding: 24px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sidebar-brand {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #444;
+  margin-bottom: 6px;
+}
+.sidebar-title {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: .04em;
+  margin-bottom: 20px;
+}
+.sidebar-group {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #383838;
+  padding: 12px 4px 4px;
+  border-top: 1px solid #252525;
+  margin-top: 6px;
+}
+.sidebar a {
+  display: block;
+  font-size: 12px;
+  color: #888;
+  text-decoration: none;
+  padding: 5px 8px;
+  border-radius: 4px;
+  transition: color 120ms, background 120ms;
+}
+.sidebar a:hover { color: #F5F5F5; background: #252525; }
+.sidebar a.active { color: var(--accent); }
+
+/* ── MAIN ── */
+.main { flex: 1; min-width: 0; overflow-x: hidden; }
+
+/* ── HERO ── */
+.hero {
+  background: var(--sidebar);
+  padding: 56px 48px 52px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+
+.hero-eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.hero-h1 {
+  font-family: var(--mono);
+  font-size: 36px;
+  font-weight: 700;
+  color: #F5F5F5;
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  margin-bottom: 16px;
+}
+.hero-h1 span { color: var(--accent); }
+.hero-sub {
+  font-size: 14px;
+  color: #888;
+  line-height: 1.7;
+  max-width: 38ch;
+  margin-bottom: 24px;
+}
+.hero-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--accent-fg);
+  background: var(--accent);
+  padding: 3px 10px;
+  border-radius: 2px;
+}
+.pill.outline {
+  background: transparent;
+  color: #555;
+  border: 1px solid #333;
+}
+
+/* ── TERMINAL ── */
+.terminal {
+  background: #0A0A0A;
+  border: 1px solid #252525;
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.terminal-titlebar {
+  background: #161616;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #1E1E1E;
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-r { background: #FF5F57; }
+.dot-y { background: #FFBD2E; }
+.dot-g { background: #28CA42; }
+.terminal-title { font-size: 10px; color: #444; margin-left: 4px; letter-spacing: .06em; }
+.terminal-body { padding: 14px 16px; min-height: 200px; }
+.t-line { color: #AAA; white-space: pre; }
+.t-line.cmd { color: #F5F5F5; }
+.t-line.pass { color: #3FB950; }
+.t-line.bold-pass { color: var(--accent); font-weight: 600; }
+.t-line.dim { color: #444; }
+.t-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── CONTENT SECTIONS ── */
+.section {
+  padding: 56px 48px;
+  border-bottom: 1px solid var(--border);
+}
+.section:last-child { border-bottom: none; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  margin-bottom: 10px;
+  display: block;
+}
+.section h2 {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  margin-bottom: 16px;
+}
+.section-intro {
+  font-size: 15px;
+  color: #444;
+  line-height: 1.75;
+  max-width: 62ch;
+  margin-bottom: 32px;
+}
+.section p { color: #444; line-height: 1.75; max-width: 68ch; margin-bottom: 12px; }
+.section p:last-child { margin-bottom: 0; }
+
+/* ── SURFACES GRID ── */
+.surfaces {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-top: 8px;
+}
+@media (max-width: 700px) { .surfaces { grid-template-columns: 1fr; } }
+
+.surface-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 22px;
+}
+.surface-num {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--sidebar);
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 2px;
+  margin-bottom: 10px;
+}
+.surface-card h3 {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.surface-card p { font-size: 12px; color: #666; line-height: 1.65; max-width: none; margin: 0; }
+.surface-file {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #AAA;
+  margin-top: 8px;
+  display: block;
+}
+
+/* ── RULES LIST ── */
+.rules { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; }
+.rule {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  padding: 14px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.rule-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-text);
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+.rule-body h4 {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.rule-body p { font-size: 12px; color: #666; line-height: 1.6; max-width: none; margin: 0; }
+
+/* ── STATUS TABLE ── */
+.status-table { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.st-row {
+  display: grid;
+  grid-template-columns: 60px 100px 1fr;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+}
+.st-row:last-child { border-bottom: none; }
+.st-row:first-child { background: #F5F5F3; }
+.st-row.head { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #888; }
+.st-marker { font-size: 18px; }
+.st-code { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+.st-code.locked { color: #16a34a; }
+.st-code.wip { color: #d97706; }
+.st-code.open { color: #dc2626; }
+.st-desc { font-size: 12px; color: #555; line-height: 1.5; }
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: var(--sidebar);
+  border: 1px solid #252525;
+  border-radius: 6px;
+  padding: 16px 18px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: #CCC;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+.code-block .kw { color: var(--accent); }
+.code-block .cm { color: #444; }
+.code-block .str { color: #98C379; }
+.code-block .fn { color: #61AFEF; }
+
+/* ── PHASE STEPS ── */
+.phase-steps { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+.step {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.step-n {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  background: #F0EEE8;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.step-body h4 { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.step-body p { font-size: 12px; color: #666; line-height: 1.6; max-width: none; margin: 0; }
+.step-body code { font-family: var(--mono); font-size: 10px; background: #F0EEE8; padding: 1px 5px; border-radius: 3px; color: #333; }
+
+/* ── ROUTING DIAGRAM ── */
+.routing-flow {
+  background: var(--sidebar);
+  border-radius: 8px;
+  padding: 24px 28px;
+  margin: 20px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #888;
+  overflow-x: auto;
+}
+.rf-line { padding: 3px 0; white-space: pre; }
+.rf-line.hi { color: var(--accent); }
+.rf-line.lo { color: #444; }
+.rf-line.ok { color: #3FB950; }
+
+/* ── ANALYSIS PIPELINE ── */
+.pipeline {
+  margin: 20px 0;
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.pipe-stage {
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  flex: 1;
+  min-width: 120px;
+}
+.pipe-stage:first-child { border-radius: 6px 0 0 6px; }
+.pipe-stage:last-child { border-radius: 0 6px 6px 0; }
+.pipe-arrow {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  color: #BBB;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.pipe-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--sidebar);
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 2px;
+  margin-bottom: 6px;
+}
+.pipe-stage h4 { font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.pipe-stage p { font-size: 11px; color: #666; line-height: 1.5; }
+.pipe-tools { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.pipe-tool {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #555;
+  background: #F5F5F3;
+  padding: 2px 7px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* ── HARDENING TASKS ── */
+.tasks { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; }
+.task-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.task-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #FAFAF8;
+}
+.task-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .10em;
+  color: #AAA;
+  background: var(--sidebar);
+  padding: 3px 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.task-badge.auto { background: var(--accent-text); color: #fff; }
+.task-title { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); }
+.task-body { padding: 14px 18px; }
+.task-body p { font-size: 12px; color: #555; line-height: 1.65; max-width: none; margin-bottom: 8px; }
+.task-body p:last-child { margin-bottom: 0; }
+.task-done { font-family: var(--mono); font-size: 10px; color: #16a34a; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 4px; padding: 6px 10px; display: inline-block; margin-top: 4px; }
+
+/* ── DESIGN SYSTEMS ── */
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 700px) { .ds-grid { grid-template-columns: 1fr; } }
+
+.ds-card {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+.ds-header {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+.ds-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.ds-name { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.ds-file { font-family: var(--mono); font-size: 9px; opacity: 0.4; margin-left: auto; }
+.ds-preview { padding: 16px; }
+
+/* Preset 1 — minimal */
+.p-minimal .ds-header { background: #F5F5F5; }
+.p-minimal .ds-name { color: #444; }
+.p-minimal .ds-preview { background: #FAFAFA; }
+.p-minimal .pa-name { font-family: Georgia, serif; font-style: italic; font-size: 15px; color: #111; margin-bottom: 8px; }
+.p-minimal .pa-msg { border-bottom: 1px solid #E8E8E8; padding: 6px 0; font-family: var(--sans); font-size: 11px; color: #333; line-height: 1.5; }
+.p-minimal .pa-row { display: flex; gap: 5px; margin-top: 10px; }
+.p-minimal .pa-inp { flex: 1; padding: 5px 8px; border: 1px solid #E8E8E8; font-size: 11px; color: #111; background: #fff; outline: none; border-radius: 2px; }
+.p-minimal .pa-btn { padding: 5px 11px; background: #111; color: #fff; font-size: 10px; font-weight: 500; border: none; border-radius: 2px; cursor: pointer; }
+
+/* Preset 2 — warm */
+.p-warm .ds-header { background: #FDF4EB; }
+.p-warm .ds-name { color: #7A4828; }
+.p-warm .ds-preview { background: #FDF8F0; }
+.p-warm .pa-name { font-family: Georgia, serif; font-weight: 600; font-size: 15px; color: #2C1A0E; margin-bottom: 8px; }
+.p-warm .pa-bub { background: #fff; border: 1px solid #EAD9C4; border-radius: 14px; border-top-left-radius: 3px; padding: 7px 11px; margin-bottom: 8px; font-size: 11px; color: #2C1A0E; line-height: 1.6; }
+.p-warm .pa-row { display: flex; gap: 6px; margin-top: 10px; }
+.p-warm .pa-inp { flex: 1; padding: 6px 10px; border: 2px solid #EAD9C4; border-radius: 7px; font-size: 11px; color: #2C1A0E; background: #fff; outline: none; }
+.p-warm .pa-btn { padding: 6px 12px; background: #C1440E; color: #fff; font-size: 11px; font-weight: 600; border: none; border-radius: 7px; cursor: pointer; }
+
+/* Preset 3 — bold */
+.p-bold .ds-header { background: #111; border-bottom-color: #222; }
+.p-bold .ds-name { color: #888; }
+.p-bold .ds-preview { background: #0A0A0A; }
+.p-bold .pa-name { font-family: var(--mono); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #F0F0F0; margin-bottom: 8px; }
+.p-bold .pa-msg { border-left: 3px solid #C8FF00; padding: 5px 0 5px 8px; margin-bottom: 8px; font-family: var(--mono); font-size: 10px; color: #F0F0F0; line-height: 1.6; }
+.p-bold .pa-row { display: flex; gap: 5px; margin-top: 10px; }
+.p-bold .pa-inp { flex: 1; padding: 5px 8px; background: #141414; border: 2px solid #2A2A2A; font-family: var(--mono); font-size: 10px; color: #F0F0F0; outline: none; }
+.p-bold .pa-btn { padding: 5px 10px; background: #C8FF00; color: #0A0A0A; font-family: var(--mono); font-size: 9px; font-weight: 600; border: 2px solid #C8FF00; box-shadow: 3px 3px 0 #C8FF00; cursor: pointer; }
+
+/* Preset 4 — data-dense */
+.p-data-dense .ds-header { background: #111827; border-bottom-color: #1F2937; }
+.p-data-dense .ds-name { color: #6B7280; }
+.p-data-dense .ds-preview { background: #0D1117; }
+.p-data-dense .pa-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+.p-data-dense .pa-m { background: #161B22; border: 1px solid #30363D; padding: 6px; border-radius: 4px; }
+.p-data-dense .pa-ml { font-family: var(--mono); font-size: 8px; color: #7D8590; text-transform: uppercase; letter-spacing: .04em; }
+.p-data-dense .pa-mv { font-family: var(--mono); font-size: 13px; font-weight: 600; color: #E6EDF3; font-variant-numeric: tabular-nums; }
+.p-data-dense .pa-row { display: flex; gap: 5px; margin-top: 6px; }
+.p-data-dense .pa-inp { flex: 1; padding: 5px 7px; background: #161B22; border: 1px solid #30363D; font-family: var(--mono); font-size: 10px; color: #E6EDF3; outline: none; border-radius: 3px; }
+.p-data-dense .pa-btn { padding: 5px 11px; background: #F97316; color: #0D1117; font-size: 10px; font-weight: 500; border: none; border-radius: 3px; cursor: pointer; }
+
+/* Preset 5 — glass */
+.p-glass .ds-header { background: rgba(255,255,255,0.8); border-bottom-color: rgba(0,0,0,0.06); }
+.p-glass .ds-name { color: #5A5480; }
+.p-glass .ds-preview { background: linear-gradient(135deg, #EEF2FF 0%, #F0FDF4 100%); }
+.p-glass .pa-name { font-family: var(--sans); font-weight: 600; font-size: 15px; color: #1E1B4B; margin-bottom: 8px; }
+.p-glass .pa-bub { background: rgba(255,255,255,0.7); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.6); border-radius: 18px; border-top-left-radius: 3px; padding: 8px 12px; margin-bottom: 8px; font-size: 11px; color: #1E1B4B; line-height: 1.6; box-shadow: 0 2px 8px rgba(108,99,255,0.08); }
+.p-glass .pa-row { display: flex; gap: 6px; margin-top: 8px; }
+.p-glass .pa-inp { flex: 1; padding: 7px 11px; background: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.5); border-radius: 14px; font-size: 11px; color: #1E1B4B; outline: none; }
+.p-glass .pa-btn { padding: 7px 14px; background: #6C63FF; color: #fff; font-size: 11px; font-weight: 500; border: none; border-radius: 9999px; cursor: pointer; box-shadow: 0 3px 10px rgba(108,99,255,0.3); }
+
+/* Preset 6 — playful */
+.p-playful .ds-header { background: #FFF5E6; border-bottom-color: #FFE0B2; }
+.p-playful .ds-name { color: #D4500A; }
+.p-playful .ds-preview { background: #FFFBF0; }
+.p-playful .pa-name { font-family: var(--sans); font-weight: 700; font-size: 17px; color: #2D2D2D; margin-bottom: 8px; letter-spacing: -.01em; }
+.p-playful .pa-bub { background: #fff; border: 2px solid #FFE0B2; border-radius: 22px; border-top-left-radius: 3px; padding: 8px 12px; margin-bottom: 8px; font-size: 11px; color: #2D2D2D; line-height: 1.65; }
+.p-playful .pa-row { display: flex; gap: 6px; margin-top: 8px; }
+.p-playful .pa-inp { flex: 1; padding: 7px 12px; background: #fff; border: 2px solid #FFE0B2; border-radius: 18px; font-size: 11px; color: #2D2D2D; outline: none; }
+.p-playful .pa-btn { padding: 7px 14px; background: #FF6B6B; color: #fff; font-size: 11px; font-weight: 700; border: none; border-radius: 9999px; box-shadow: 0 3px 0 #E85555; cursor: pointer; }
+
+/* Preset 7 — cinematic */
+.p-cinematic .ds-header { background: #0A0A0A; border-bottom-color: #1A1A1A; }
+.p-cinematic .ds-name { color: #555; }
+.p-cinematic .ds-preview { background: #080808; }
+.p-cinematic .pa-name { font-family: var(--sans); font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #F2F0EB; line-height: 1; margin-bottom: 3px; }
+.p-cinematic .pa-line { width: 28px; height: 1px; background: #C9A84C; margin-bottom: 10px; }
+.p-cinematic .pa-msg { margin-bottom: 8px; }
+.p-cinematic .pa-who { font-family: var(--sans); font-size: 8px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: #C9A84C; margin-bottom: 3px; }
+.p-cinematic .pa-txt { font-size: 11px; line-height: 1.65; color: #F2F0EB; font-weight: 300; }
+.p-cinematic .pa-row { display: flex; gap: 5px; margin-top: 10px; border-top: 1px solid #1E1E1E; padding-top: 10px; }
+.p-cinematic .pa-inp { flex: 1; padding: 5px 0; background: transparent; border: none; border-bottom: 1px solid #2E2E2E; font-size: 11px; font-weight: 300; color: #F2F0EB; outline: none; }
+.p-cinematic .pa-btn { padding: 5px 12px; background: #C9A84C; color: #080808; font-size: 9px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; border: none; cursor: pointer; }
+
+/* Preset 8 — neon-brutalist */
+.p-neon .ds-header { background: #F8F8F8; border-bottom: 2px solid #000; }
+.p-neon .ds-name { color: #333; }
+.p-neon .ds-preview { background: #FFFFFF; }
+.p-neon .pa-name { font-family: var(--sans); font-size: 26px; font-weight: 900; color: #000; letter-spacing: .01em; line-height: 1; margin-bottom: 3px; }
+.p-neon .pa-sub { font-family: var(--mono); font-size: 8px; font-weight: 700; color: #FF0040; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+.p-neon .pa-msg { border-left: 4px solid #FF0040; padding: 4px 0 4px 9px; margin-bottom: 7px; font-family: var(--mono); font-size: 10px; color: #000; line-height: 1.55; }
+.p-neon .pa-row { display: flex; gap: 5px; margin-top: 10px; }
+.p-neon .pa-inp { flex: 1; padding: 5px 8px; background: #F5F5F5; border: 3px solid #000; font-family: var(--mono); font-size: 10px; color: #000; outline: none; }
+.p-neon .pa-btn { padding: 5px 11px; background: #FF0040; color: #fff; font-family: var(--sans); font-size: 12px; font-weight: 900; border: 3px solid #000; box-shadow: 3px 3px 0 #000; cursor: pointer; }
+
+/* Preset 9 — cult-indie */
+.p-cult .ds-header { background: #F5F1EA; border-bottom-color: #D4C9B0; }
+.p-cult .ds-name { color: #7A6040; }
+.p-cult .ds-preview { background: #FAF8F4; }
+.p-cult .pa-name { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: 16px; color: #2C2416; margin-bottom: 8px; }
+.p-cult .pa-msg { border-bottom: 1px solid #D4C9B0; padding: 6px 0; margin-bottom: 2px; }
+.p-cult .pa-who { font-family: Georgia, serif; font-size: 10px; color: #8C7B5E; margin-bottom: 3px; }
+.p-cult .pa-txt { font-family: Georgia, serif; font-size: 12px; line-height: 1.75; color: #2C2416; }
+.p-cult .pa-row { display: flex; gap: 5px; margin-top: 12px; }
+.p-cult .pa-inp { flex: 1; padding: 6px 10px; background: #fff; border: 1px solid #D4C9B0; border-radius: 2px; font-family: Georgia, serif; font-style: italic; font-size: 11px; color: #2C2416; outline: none; }
+.p-cult .pa-btn { padding: 6px 12px; background: #8B1A1A; color: #fff; font-family: Georgia, serif; font-style: italic; font-size: 11px; border: none; border-radius: 2px; cursor: pointer; }
+
+/* Preset 10 — luthen-dataplay */
+.p-luthen .ds-header { background: #F9FAFB; border-bottom-color: #E5E7EB; }
+.p-luthen .ds-name { color: #374151; }
+.p-luthen .ds-preview { background: #F9FAFB; }
+.p-luthen .pa-hdr { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.p-luthen .pa-name { font-family: var(--sans); font-weight: 600; font-size: 13px; color: #111827; }
+.p-luthen .pa-badge { font-family: var(--sans); font-size: 8px; font-weight: 700; letter-spacing: .08em; background: #3DBDBA; color: #fff; padding: 2px 5px; border-radius: 3px; }
+.p-luthen .pa-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-bottom: 10px; }
+.p-luthen .pa-m { background: #fff; border: 1px solid #E5E7EB; border-radius: 6px; padding: 7px 9px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.p-luthen .pa-ml { font-family: var(--sans); font-size: 8px; font-weight: 500; color: #6B7280; margin-bottom: 1px; }
+.p-luthen .pa-mv { font-family: var(--sans); font-size: 15px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.p-luthen .pa-row { display: flex; align-items: center; gap: 5px; background: #fff; border: 1px solid #E5E7EB; border-radius: 20px; padding: 5px 7px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+.p-luthen .pa-inp { flex: 1; font-family: var(--sans); font-size: 11px; color: #111827; background: transparent; border: none; outline: none; }
+.p-luthen .pa-btn { width: 22px; height: 22px; border-radius: 50%; background: #3DBDBA; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-size: 8px; }
+
+/* ── INLINE CODE ── */
+.ic {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: #ECEAE3;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: #333;
+}
+
+/* ── CALLOUT ── */
+.callout {
+  background: rgba(200,255,0,0.08);
+  border: 1px solid rgba(200,255,0,0.25);
+  border-radius: 6px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: #333;
+  line-height: 1.65;
+  margin: 16px 0;
+}
+.callout strong { color: #1a1a1a; }
+
+/* ── WARNING ── */
+.warn {
+  background: #FFF7ED;
+  border: 1px solid #FED7AA;
+  border-radius: 6px;
+  padding: 14px 18px;
+  font-size: 12px;
+  color: #7C2D12;
+  line-height: 1.65;
+  margin: 16px 0;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .hero { padding: 32px 20px; }
+  .section { padding: 40px 20px; }
+  .hero-h1 { font-size: 26px; }
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #C8C5BC; border-radius: 3px; }
+
+/* no-motion */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  .t-cursor { animation: none; }
+}
+</style>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="sidebar-brand">Cradle Platform</div>
+    <div class="sidebar-title">docs</div>
+
+    <div class="sidebar-group">Overview</div>
+    <a href="#platform">Platform</a>
+    <a href="#surfaces">Four Surfaces</a>
+
+    <div class="sidebar-group">BRD</div>
+    <a href="#workflow">BRD Workflow</a>
+    <a href="#status">Status Markers</a>
+    <a href="#first-session">First Session</a>
+
+    <div class="sidebar-group">Development</div>
+    <a href="#dev-phase">Dev Phase</a>
+    <a href="#llm-routing">LLM Routing</a>
+
+    <div class="sidebar-group">Quality</div>
+    <a href="#static-analysis">Static Analysis</a>
+    <a href="#hardening">Hardening Tasks</a>
+
+    <div class="sidebar-group">Design</div>
+    <a href="#design-systems">Design Systems</a>
+  </nav>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <!-- ── HERO ── -->
+    <section class="hero" id="platform">
+      <div class="hero-left">
+        <div class="hero-eyebrow">Hipo Agent Platform</div>
+        <h1 class="hero-h1">Build <span>agents</span><br>not boilerplate.</h1>
+        <p class="hero-sub">Cradle is the scaffold that makes HippoDb agents production-ready from day one — BRD-first, memory-native, and hardened before you ship.</p>
+        <div class="hero-pills">
+          <span class="pill">FastAPI backend</span>
+          <span class="pill">Vite + React</span>
+          <span class="pill">hippodb-agent-sdk</span>
+          <span class="pill outline">BRD-locked</span>
+          <span class="pill outline">80% coverage gate</span>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="terminal">
+          <div class="terminal-titlebar">
+            <span class="dot dot-r"></span>
+            <span class="dot dot-y"></span>
+            <span class="dot dot-g"></span>
+            <span class="terminal-title">make audit</span>
+          </div>
+          <div class="terminal-body" id="terminal-body">
+            <div class="t-line dim">waiting...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── FOUR SURFACES ── -->
+    <section class="section" id="surfaces">
+      <span class="eyebrow">Architecture</span>
+      <h2>Four surfaces, one agent.</h2>
+      <p class="section-intro">Every Hipo Agent has four surfaces that work together. Lose any one of them and the agent stops being a Cradle agent.</p>
+      <div class="surfaces">
+        <div class="surface-card">
+          <span class="surface-num">01 — Role</span>
+          <h3>Persona &amp; voice</h3>
+          <p>The system prompt that makes the agent <em>itself</em> — mission, tone, hard rules, tool instruction table. Derived directly from AGENT.md §1 and §10. Every section traces back with an inline comment.</p>
+          <span class="surface-file">backend/agent/role.py</span>
+        </div>
+        <div class="surface-card">
+          <span class="surface-num">02 — Brain</span>
+          <h3>HippoDb fabric</h3>
+          <p>Persistent memory — concepts, intents, bridges, conversation log, learned patterns. Per-user or shared depending on §7 FABRIC_STRATEGY. <strong>Never replace with another store.</strong></p>
+          <span class="surface-file">backend/agent/fabric.py + HippoClient</span>
+        </div>
+        <div class="surface-card">
+          <span class="surface-num">03 — Tools</span>
+          <h3>What it can do</h3>
+          <p>Three tiers: always-on (memory_*, os_*), scope+discovery-gated (domain tools via THINK per message), escape-hatch (discover_more_tools). Adding a tool means deciding its tier first.</p>
+          <span class="surface-file">backend/agent/tools.py</span>
+        </div>
+        <div class="surface-card">
+          <span class="surface-num">04 — Interface</span>
+          <h3>Web UI</h3>
+          <p>Vite + React chat UI — mandatory in every Cradle agent. CLI at <code class="ic">backend/agent/cli.py</code> exists for intermediate testing only and is never the shipping interface.</p>
+          <span class="surface-file">frontend/ + backend/agent/server.py</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── BRD WORKFLOW ── -->
+    <section class="section" id="workflow">
+      <span class="eyebrow">Source of Truth</span>
+      <h2>The BRD workflow.</h2>
+      <p class="section-intro"><span class="ic">AGENT.md</span> is the source of truth for every Hipo Agent. Code is derivative. These six rules are non-negotiable — they exist because divergence between the doc and the code is how agents ship the wrong thing.</p>
+      <div class="rules">
+        <div class="rule">
+          <span class="rule-num">01</span>
+          <div class="rule-body">
+            <h4>Read AGENT.md before anything substantive</h4>
+            <p>If the user asks for a change, the doc state must inform it. No exceptions — including sessions that open with a greeting.</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-num">02</span>
+          <div class="rule-body">
+            <h4>Update-first, code-second</h4>
+            <p>Before writing code: propose a diff to AGENT.md, get the dev's confirmation, then code. The doc edit and the code change ship in <strong>the same commit</strong>.</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-num">03</span>
+          <div class="rule-body">
+            <h4>🔴 Open Questions are blockers</h4>
+            <p>If a section in §14 is unanswered and relevant to the request, surface it: <em>"I see in §11 the integration auth method is 🔴 — what should it be?"</em> Don't guess.</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-num">04</span>
+          <div class="rule-body">
+            <h4>§13 Decisions log is append-only</h4>
+            <p>Date + rationale on every entry. Never delete; supersede with a follow-up that links back. The git log of AGENT.md is the narrative.</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-num">05</span>
+          <div class="rule-body">
+            <h4>Resolved Open Questions migrate</h4>
+            <p>A 🔴 in §14 that gets answered moves to §13 with the rationale. The original entry stays with <code class="ic">→ resolved YYYY-MM-DD, see Decision N</code>.</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-num">06</span>
+          <div class="rule-body">
+            <h4>Commit message explains the WHY</h4>
+            <p>The doc diff shows the WHAT. The commit message explains why the decision was made. Every reader of git log should understand the reasoning without reading the diff.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── STATUS MARKERS ── -->
+    <section class="section" id="status">
+      <span class="eyebrow">Conventions</span>
+      <h2>Status markers.</h2>
+      <p class="section-intro">Three markers used consistently across AGENT.md, DEVELOPMENT_PLAN.md, and commit messages. The meaning is the same everywhere.</p>
+      <div class="status-table">
+        <div class="st-row head">
+          <span>Marker</span><span>Code</span><span>Meaning</span>
+        </div>
+        <div class="st-row">
+          <span class="st-marker">🟢</span>
+          <span class="st-code locked">[LOCKED]</span>
+          <span class="st-desc">Decided. Don't re-litigate. Cite §13 Decisions log if changing.</span>
+        </div>
+        <div class="st-row">
+          <span class="st-marker">🟡</span>
+          <span class="st-code wip">[WIP]</span>
+          <span class="st-desc">In progress. May change soon. Expect this section to evolve.</span>
+        </div>
+        <div class="st-row">
+          <span class="st-marker">🔴</span>
+          <span class="st-code open">[OPEN]</span>
+          <span class="st-desc">Unanswered. Ask the dev before implementing anything that depends on it.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── FIRST SESSION ── -->
+    <section class="section" id="first-session">
+      <span class="eyebrow">BRD Interview</span>
+      <h2>First session protocol.</h2>
+      <p class="section-intro">When <span class="ic">brd_status</span> is <span class="ic">pristine</span> or <span class="ic">drafted</span>, the job is not to write code. It's to act as a requirements analyst, draw out what's in the developer's head, and translate it into AGENT.md.</p>
+
+      <div class="callout"><strong>The most important rule:</strong> Do not jump to code on a non-<span class="ic">locked</span> project. The whole point of Cradle is that the BRD gets written before code, in conversation, with the developer's explicit agreement.</div>
+
+      <p>The interview covers ten dimensions, in roughly this order as threads emerge:</p>
+      <div class="phase-steps">
+        <div class="step"><span class="step-n">1</span><div class="step-body"><h4>Identity &amp; purpose</h4><p>What is it; what problem does it solve. §1 and §2.</p></div></div>
+        <div class="step"><span class="step-n">2</span><div class="step-body"><h4>Primary user</h4><p>Who actually uses it; their context; their cadence. §3.</p></div></div>
+        <div class="step"><span class="step-n">3</span><div class="step-body"><h4>Domain knowledge</h4><p>What does the agent's world contain; canonical sources. §4.</p></div></div>
+        <div class="step"><span class="step-n">4</span><div class="step-body"><h4>Capabilities</h4><p>What does it DO; walk through 2–3 example interactions. §5.</p></div></div>
+        <div class="step"><span class="step-n">5</span><div class="step-body"><h4>Memory model</h4><p>Per-user fabric or shared; what does it remember. §6.</p></div></div>
+        <div class="step"><span class="step-n">6</span><div class="step-body"><h4>Compliance &amp; hard limits</h4><p>What must it NEVER do regardless of how the user asks. §10.</p></div></div>
+        <div class="step"><span class="step-n">7</span><div class="step-body"><h4>Integrations</h4><p>External systems; sources of truth vs pipes. §11.</p></div></div>
+        <div class="step"><span class="step-n">8</span><div class="step-body"><h4>Phase 1 scope</h4><p>Minimum to ship; explicitly deferred items. §12.</p></div></div>
+        <div class="step"><span class="step-n">9</span><div class="step-body"><h4>Anti-patterns</h4><p>Landmines specific to this domain that future contributors should know. §15.</p></div></div>
+        <div class="step"><span class="step-n">10</span><div class="step-body"><h4>Frontend design</h4><p>Visual identity; design preset; colour and animation choices. Always the last question. §8.</p></div></div>
+      </div>
+
+      <p style="margin-top:24px">A good first session takes <strong>30–60 minutes</strong>. One question at a time. Let each answer inform the next. When the picture is coherent, propose the lock explicitly — don't slide into it. Make it a deliberate moment.</p>
+    </section>
+
+    <!-- ── DEV PHASE ── -->
+    <section class="section" id="dev-phase">
+      <span class="eyebrow">After BRD Lock</span>
+      <h2>Development phase.</h2>
+      <p class="section-intro">When the dev signals it's time to build, don't dive into code. Produce <span class="ic">DEVELOPMENT_PLAN.md</span> first, get sign-off, then execute one major task at a time with a commit per task.</p>
+
+      <div class="phase-steps">
+        <div class="step">
+          <span class="step-n">1</span>
+          <div class="step-body">
+            <h4>Write DEVELOPMENT_PLAN.md</h4>
+            <p>Copy <code>docs/templates/development-plan-template.md</code>. Source from AGENT.md §5, §11, §12 — never invent capabilities outside the locked BRD. 3–7 major tasks per phase, each with a "Done when..." sentence.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-n">2</span>
+          <div class="step-body">
+            <h4>Get sign-off on the plan</h4>
+            <p>Show the dev the plan. Confirm (a) the order, (b) the major-task decomposition, (c) the acceptance criteria. Don't start work until they sign off. The plan is a contract.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-n">3</span>
+          <div class="step-body">
+            <h4>Implement one major task at a time</h4>
+            <p>Mark 🟡 → write implementation → <strong>run static analysis</strong> → write tests → mark 🟢 → commit. Never skip ahead. Never bundle two majors in one commit.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-n">4</span>
+          <div class="step-body">
+            <h4>Final major task: Post-implementation hardening</h4>
+            <p>Every Phase 1 ends with this gate: run <code>make audit</code>, follow the Docker reconciliation checklist, verify HippoDb logging, smoke-test the full stack.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="warn" style="margin-top:20px">
+        <strong>80% coverage is mandatory.</strong> <code class="ic">make test</code> fails under 80% coverage on <code class="ic">backend/agent/</code>. Tests ship with features, not after. TDD-style: tests alongside or before code, never after.
+      </div>
+    </section>
+
+    <!-- ── LLM ROUTING ── -->
+    <section class="section" id="llm-routing">
+      <span class="eyebrow">SDK Integration</span>
+      <h2>LLM routing.</h2>
+      <p class="section-intro">The agent starts on <span class="ic">EchoHandler</span> — no SDK, no cost, the SSE chat round-trip works on day zero. When the dev is ready to plug in the real model, two patterns matter.</p>
+
+      <p>Single model and multi-model routing must coexist in the same code. The only correct wiring pattern:</p>
+
+      <div class="code-block"><span class="kw">import</span> json
+<span class="kw">from</span> hippodb_agent.core.llm <span class="kw">import</span> ModelRouter
+
+<span class="kw">if</span> settings.llm_routing_models <span class="kw">and</span> settings.llm_router_model:
+    routing_map = json.loads(settings.llm_routing_models)
+    llm = <span class="fn">ModelRouter</span>(routing_models=routing_map, router_model=settings.llm_router_model)
+    agent = <span class="fn">BaseAgent</span>(role=role, registry=registry, llm=llm)
+<span class="kw">else</span>:
+    agent = <span class="fn">BaseAgent</span>(role=role, registry=registry, model=settings.model)
+<span class="cm"># Both branches present — switching is a .env-only change.</span></div>
+
+      <p>This makes switching from single-model to routing a <strong>.env-only change</strong> with no code edits. The routing is configured via two variables:</p>
+
+      <div class="routing-flow">
+<div class="rf-line lo"># .env — single model (default)</div>
+<div class="rf-line">MODEL=claude-sonnet-4-6</div>
+<div class="rf-line"> </div>
+<div class="rf-line lo"># .env — multi-model routing (opt-in)</div>
+<div class="rf-line hi">LLM_ROUTING_MODELS={"intent":"claude-haiku-4-5","default":"claude-sonnet-4-6"}</div>
+<div class="rf-line hi">LLM_ROUTER_MODEL=claude-haiku-4-5</div>
+<div class="rf-line"> </div>
+<div class="rf-line ok">→ ModelRouter decides per-message based on LLM_ROUTING_MODELS map</div>
+<div class="rf-line ok">→ LLM_ROUTER_MODEL classifies intent, picks the target model</div>
+      </div>
+
+      <div class="warn"><strong>Task 6 of make audit</strong> catches violations: if both <span class="ic">LLM_ROUTING_MODELS</span> and <span class="ic">LLM_ROUTER_MODEL</span> are set but ModelRouter is not wired, the audit fails. Silently ignoring routing is the failure mode — no error, no warning, every turn uses the default model.</div>
+    </section>
+
+    <!-- ── STATIC ANALYSIS ── -->
+    <section class="section" id="static-analysis">
+      <span class="eyebrow">Quality Gate</span>
+      <h2>Static analysis.</h2>
+      <p class="section-intro">Static analysis is a <strong>mandatory per-sub-task gate</strong> — it runs after implementation code is written, before tests are written. It's non-skippable and equivalent in weight to the tests that follow.</p>
+
+      <div class="pipeline">
+        <div class="pipe-stage">
+          <span class="pipe-label">SAST — backend</span>
+          <h4>Python</h4>
+          <p>Analyzes your own code without running it.</p>
+          <div class="pipe-tools">
+            <span class="pipe-tool">ruff (auto-fix first)</span>
+            <span class="pipe-tool">mypy --strict types</span>
+            <span class="pipe-tool">bandit security</span>
+          </div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-stage">
+          <span class="pipe-label">SAST — frontend</span>
+          <h4>TypeScript</h4>
+          <p>Analyzes React + TS files.</p>
+          <div class="pipe-tools">
+            <span class="pipe-tool">tsc --noEmit</span>
+            <span class="pipe-tool">eslint</span>
+          </div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-stage">
+          <span class="pipe-label">SCA — deps</span>
+          <h4>Dependencies</h4>
+          <p>Scans third-party packages for CVEs.</p>
+          <div class="pipe-tools">
+            <span class="pipe-tool">pip-audit (Python)</span>
+            <span class="pipe-tool">npm audit (JS)</span>
+          </div>
+        </div>
+      </div>
+
+      <p>The loop runs up to 3 total attempts: generate → analyze → re-generate with findings as context → analyze again. If still failing after 3 attempts, surface to the developer. Do not write tests and do not advance until resolved.</p>
+
+      <p><strong>SAST vs SCA:</strong> SAST (ruff, mypy, bandit, tsc, eslint) analyzes your own code. SCA (pip-audit, npm audit) analyzes third-party packages against CVE databases. Both are automatic — <span class="ic">make audit</span> runs all eight hardening checks including dep scanning.</p>
+
+      <div class="callout"><strong>Why this matters:</strong> A 2,000-line agent written in an afternoon by an LLM has no natural quality gate — it runs, it looks right, but it may have type errors waiting to bite at runtime, unused imports masking misnamed symbols, or a transitive dependency with a published CVE. Static analysis catches these before they reach production.</div>
+    </section>
+
+    <!-- ── HARDENING TASKS ── -->
+    <section class="section" id="hardening">
+      <span class="eyebrow">make audit</span>
+      <h2>Hardening tasks.</h2>
+      <p class="section-intro">Eight hardening mandates — six automated, one SCA, one manual. Run <span class="ic">make audit</span> to check all automated tasks. The manual Docker reconciliation (Task 4) cannot be scripted.</p>
+
+      <div class="tasks">
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T1 — Auto</span>
+            <span class="task-title">Chat stream silent at initial make dev</span>
+          </div>
+          <div class="task-body">
+            <p>Three checks: <code class="ic">LITELLM_LOCAL_MODEL_COST_MAP</code> set via <code class="ic">os.environ</code> (not just .env); <code class="ic">intentionallyAborted</code> flag in lib/agui.ts; <code class="ic">flushSync</code> on onComplete. (The old WebSocket-era <code class="ic">wsReady</code> gate is retired — a per-request fetch has no pre-send connection state to gate on.)</p>
+            <span class="task-done">Done when: make audit T1 clean + chat stream responds on first make dev without refresh.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T2 — Auto</span>
+            <span class="task-title">Chat stream busy state blocks all UI</span>
+          </div>
+          <div class="task-body">
+            <p>Streaming state scoped to the individual chat session only. Backend SSE handler must be a proper async coroutine. Navigation, sidebar, and menus must never be gated on streaming state.</p>
+            <span class="task-done">Done when: make audit T2 clean + navigation works normally during a streaming response.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T3 — Auto</span>
+            <span class="task-title">Agent response lost when user navigates mid-stream</span>
+          </div>
+          <div class="task-body">
+            <p>Decouple persistence from client-stream liveness with a <code class="ic">stream_alive</code> flag, checked against <code class="ic">request.is_disconnected()</code> — collect and persist unconditionally; yield an SSE event only while connected. Set conversation title eagerly before LLM call.</p>
+            <span class="task-done">Done when: make audit T3 clean + navigating away mid-stream and returning shows the full response.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge">T4 — Manual</span>
+            <span class="task-title">Docker dev stack reconciliation</span>
+          </div>
+          <div class="task-body">
+            <p>Reconcile Dockerfiles and docker-compose.dev.yml to match what was actually built: database services, ports, extra services, system packages, environment variables. Then run the full smoke-test (chat stream, HMR, mid-stream navigation).</p>
+            <span class="task-done">Done when: smoke-test passes and rework committed in the same hardening commit.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T5 — Auto</span>
+            <span class="task-title">Unprotected API routes in per-user mode</span>
+          </div>
+          <div class="task-body">
+            <p>Every <code class="ic">/api/</code> route must either call <code class="ic">_require_user()</code> or appear in the <code class="ic">public_routes</code> list in <code class="ic">pyproject.toml [tool.cradle.auth]</code>. Static analysis does not catch this — it's a semantic omission.</p>
+            <span class="task-done">Done when: make audit T5 clean. Every route is protected or explicitly declared public.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T6 — Auto</span>
+            <span class="task-title">ModelRouter not wired when routing configured</span>
+          </div>
+          <div class="task-body">
+            <p>If <code class="ic">LLM_ROUTING_MODELS</code> and <code class="ic">LLM_ROUTER_MODEL</code> are both set, <code class="ic">BaseAgent</code> must receive a <code class="ic">ModelRouter</code> via <code class="ic">llm=</code>. Using <code class="ic">model=settings.model</code> alone silently ignores routing — no error, no warning.</p>
+            <span class="task-done">Done when: make audit T6 clean. Agent uses ModelRouter when routing vars are set.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T7 — Auto (SCA)</span>
+            <span class="task-title">Python dependency CVE vulnerabilities</span>
+          </div>
+          <div class="task-body">
+            <p><code class="ic">pip-audit</code> (dev dependency, installed via <code class="ic">make install</code>) scans the backend venv. Each flagged package is reported with its CVE ID and the fix version. Upgrade with <code class="ic">uv pip install "&lt;pkg&gt;&gt;=&lt;fix&gt;"</code>.</p>
+            <span class="task-done">Done when: make audit T7 clean. No packages in the venv have known CVEs.</span>
+          </div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-header">
+            <span class="task-badge auto">T8 — Auto (SCA)</span>
+            <span class="task-title">npm dependency CVE vulnerabilities</span>
+          </div>
+          <div class="task-body">
+            <p><code class="ic">npm audit</code> scans frontend/node_modules at moderate severity and above. Run <code class="ic">npm audit fix</code> in frontend/ first. For findings that can't be auto-patched, document the accepted risk in §14 Open Questions.</p>
+            <span class="task-done">Done when: make audit T8 clean. No npm packages have CVEs at moderate severity or above.</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── DESIGN SYSTEMS ── -->
+    <section class="section" id="design-systems">
+      <span class="eyebrow">Frontend identity</span>
+      <h2>Design systems.</h2>
+      <p class="section-intro">Ten built-in presets — each a complete visual identity with color tokens, typography, component styles, and animation settings. Run <span class="ic">! open docs/prompts/design-systems/preview.html</span> to see live interactive previews.</p>
+
+      <p>The preset is chosen during the BRD interview (always the last question) and written into AGENT.md §8 Frontend design. Once set, future sessions read it silently and proceed — no re-asking.</p>
+
+      <div class="ds-grid">
+
+        <!-- 1. minimal -->
+        <div class="ds-card p-minimal">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#111"></span>
+            <span class="ds-name">Minimal</span>
+            <span class="ds-file">minimal.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">Research Assistant</div>
+            <div class="pa-msg">Summarize the key findings from the Q3 report.</div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="Ask anything..." readonly>
+              <button class="pa-btn">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. warm -->
+        <div class="ds-card p-warm">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#C1440E"></span>
+            <span class="ds-name">Warm</span>
+            <span class="ds-file">warm.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">Life Coach</div>
+            <div class="pa-bub">I can help you build that habit — let's start small. What does your current morning look like?</div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="Tell me more..." readonly>
+              <button class="pa-btn">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. bold -->
+        <div class="ds-card p-bold">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#C8FF00"></span>
+            <span class="ds-name" style="color:#888">Bold</span>
+            <span class="ds-file" style="color:#444">bold.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">DEV AGENT</div>
+            <div class="pa-msg"><span style="font-family:var(--mono);font-size:9px;color:#C8FF00">AGENT &gt;</span> Running static analysis on modified files...</div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="$ enter command..." readonly>
+              <button class="pa-btn">Run</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. data-dense -->
+        <div class="ds-card p-data-dense">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#F97316"></span>
+            <span class="ds-name">Data-Dense</span>
+            <span class="ds-file">data-dense.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-metrics">
+              <div class="pa-m"><div class="pa-ml">Revenue</div><div class="pa-mv">$2.4M</div></div>
+              <div class="pa-m"><div class="pa-ml">Users</div><div class="pa-mv">14.2K</div></div>
+              <div class="pa-m"><div class="pa-ml">Churn</div><div class="pa-mv">2.1%</div></div>
+            </div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="Query metrics..." readonly>
+              <button class="pa-btn">Query</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. glass -->
+        <div class="ds-card p-glass">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#6C63FF"></span>
+            <span class="ds-name">Glass</span>
+            <span class="ds-file">glass.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">Personal AI</div>
+            <div class="pa-bub">I've analyzed your schedule — you have 2 hours of deep work available on Thursday morning.</div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="What would you like to do?" readonly>
+              <button class="pa-btn">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. playful -->
+        <div class="ds-card p-playful">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#FF6B6B"></span>
+            <span class="ds-name">Playful</span>
+            <span class="ds-file">playful.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">Study Buddy 🎯</div>
+            <div class="pa-bub">Great job finishing that chapter! Ready for a quick quiz? 🌟</div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="Let's go!" readonly>
+              <button class="pa-btn">Go!</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. cinematic -->
+        <div class="ds-card p-cinematic">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#C9A84C"></span>
+            <span class="ds-name" style="color:#555">Cinematic</span>
+            <span class="ds-file" style="color:#333">cinematic.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">CREATIVE</div>
+            <div class="pa-line"></div>
+            <div class="pa-msg">
+              <div class="pa-who">Agent</div>
+              <div class="pa-txt">The opening scene needs weight. Let me suggest three approaches that match the tone you described.</div>
+            </div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="describe the scene..." readonly>
+              <button class="pa-btn">Write</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. neon-brutalist -->
+        <div class="ds-card p-neon">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#FF0040"></span>
+            <span class="ds-name">Neon Brutalist</span>
+            <span class="ds-file">neon-brutalist.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">BRAND</div>
+            <div class="pa-sub">// EDITORIAL AI</div>
+            <div class="pa-msg">Copy reviewed. 3 lines cut, 1 headline rewritten. Tone: sharper.</div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="PASTE COPY" readonly>
+              <button class="pa-btn">GO</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. cult-indie -->
+        <div class="ds-card p-cult">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#8B1A1A"></span>
+            <span class="ds-name">Cult / Indie</span>
+            <span class="ds-file">cult-indie.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-name">Reading Companion</div>
+            <div class="pa-msg">
+              <div class="pa-who">on Borges</div>
+              <div class="pa-txt">The labyrinth is not a puzzle to be solved but a condition of being.</div>
+            </div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="your thoughts..." readonly>
+              <button class="pa-btn">Reflect</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. luthen-dataplay -->
+        <div class="ds-card p-luthen">
+          <div class="ds-header">
+            <span class="ds-dot" style="background:#3DBDBA"></span>
+            <span class="ds-name">Luthen Dataplay</span>
+            <span class="ds-file">luthen-dataplay.md</span>
+          </div>
+          <div class="ds-preview">
+            <div class="pa-hdr">
+              <span class="pa-name">Analytics Agent</span>
+              <span class="pa-badge">LIVE</span>
+            </div>
+            <div class="pa-metrics">
+              <div class="pa-m"><div class="pa-ml">Active sessions</div><div class="pa-mv">1,847</div></div>
+              <div class="pa-m"><div class="pa-ml">Avg latency</div><div class="pa-mv">142ms</div></div>
+            </div>
+            <div class="pa-row">
+              <input class="pa-inp" placeholder="Ask about your data..." readonly>
+              <button class="pa-btn">▶</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <p style="margin-top:24px">To add a custom design: run the design interview during the BRD first session, resolve the tokens, save to <span class="ic">docs/prompts/design-systems/&lt;agent-name&gt;.md</span>, and set <span class="ic">Design approach: custom-from-scratch</span> in §8. The interactive catalog is at <span class="ic">docs/prompts/design-systems/custom.md</span>.</p>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function() {
+  const lines = [
+    { text: '$ make audit', cls: 'cmd' },
+    { text: '  ✓  T1  LITELLM_LOCAL_MODEL_COST_MAP set via os.environ', cls: 'pass' },
+    { text: '  ✓  T1  intentionallyAborted flag present', cls: 'pass' },
+    { text: '  ✓  T1  flushSync on onComplete', cls: 'pass' },
+    { text: '  ✓  T2  SSE stream handler is async', cls: 'pass' },
+    { text: '  ✓  T3  stream_alive flag present', cls: 'pass' },
+    { text: '  ✓  T3  Eager title set before LLM call', cls: 'pass' },
+    { text: '  ✓  T5  All /api/ routes auth-protected', cls: 'pass' },
+    { text: '  ✓  T6  ModelRouter wired as llm=', cls: 'pass' },
+    { text: '  ✓  T7  pip-audit — 0 CVEs', cls: 'pass' },
+    { text: '  ✓  T8  npm audit — 0 vulnerabilities', cls: 'pass' },
+    { text: '', cls: 'dim' },
+    { text: 'Hardening audit passed — all platform mandates satisfied.', cls: 'bold-pass' },
+  ];
+
+  const body = document.getElementById('terminal-body');
+  if (!body) return;
+
+  // Respect reduced motion
+  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (noMotion) {
+    body.innerHTML = lines.map(l =>
+      `<div class="t-line ${l.cls}">${l.text || '&nbsp;'}</div>`
+    ).join('');
+    return;
+  }
+
+  body.innerHTML = '';
+  let i = 0;
+
+  function showNext() {
+    if (i >= lines.length) return;
+    const el = document.createElement('div');
+    el.className = 't-line ' + lines[i].cls;
+    el.textContent = lines[i].text || ' ';
+    body.appendChild(el);
+    i++;
+    if (i < lines.length) {
+      setTimeout(showNext, 110);
+    }
+  }
+
+  // Start after a short delay so the page renders first
+  setTimeout(showNext, 400);
+
+  // Sidebar active-link tracking
+  const sections = document.querySelectorAll('section[id]');
+  const links = document.querySelectorAll('.sidebar a');
+
+  function onScroll() {
+    let current = '';
+    sections.forEach(s => {
+      if (s.getBoundingClientRect().top <= 80) current = s.id;
+    });
+    links.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+</script>

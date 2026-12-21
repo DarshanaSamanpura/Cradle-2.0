@@ -1,0 +1,185 @@
+{
+  "key": "hospital",
+  "name": "Hospital",
+  "version": 2,
+  "description": "A general hospital: clinical services, nursing, pharmacy, patient access and admissions, and finance and billing. Agent seats take administrative intake, bed and discharge coordination, stock watching and claims follow-up. Every clinical judgement — diagnosis, treatment, triage priority, medication — stays with clinicians.",
+  "positions": [
+    {
+      "key": "chief_executive",
+      "title": "Chief Executive",
+      "description": "Runs the hospital and answers for the safety and quality of care and its finances.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets strategy and the annual budget",
+        "Final escalation for anything the directors cannot settle"
+      ],
+      "groups": ["executive"]
+    },
+    {
+      "key": "medical_director",
+      "title": "Medical Director",
+      "description": "Answers for clinical standards, the medical staff and clinical governance.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Oversees clinical departments and governance",
+        "Reviews serious incidents"
+      ],
+      "groups": ["clinical_leadership"]
+    },
+    {
+      "key": "head_of_department",
+      "title": "Head of Clinical Department",
+      "description": "Leads one clinical department. Import this branch once per department.",
+      "reports_to": "medical_director",
+      "responsibilities": [
+        "Runs the department's clinicians, clinics and theatre lists",
+        "Answers for the department's clinical outcomes"
+      ],
+      "groups": ["clinical", "department_management"]
+    },
+    {
+      "key": "clinic_scheduling",
+      "title": "Clinic Scheduling",
+      "description": "Books, reschedules and reminds outpatient appointments within the department's clinic templates.",
+      "reports_to": "head_of_department",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Offers and books appointments in published clinic slots",
+        "Sends reminders and fills cancellations from the waiting list",
+        "Never changes a clinical priority or a referral's urgency"
+      ]
+    },
+    {
+      "key": "director_of_nursing",
+      "title": "Director of Nursing",
+      "description": "Leads nursing across the hospital and answers for staffing levels and patient experience on the wards.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Sets nurse staffing levels",
+        "Oversees ward managers and patient experience"
+      ],
+      "groups": ["nursing_leadership"]
+    },
+    {
+      "key": "ward_manager",
+      "title": "Ward Manager",
+      "description": "Runs one ward. Import this branch once per ward.",
+      "reports_to": "director_of_nursing",
+      "responsibilities": [
+        "Ward rota, beds and patient flow",
+        "Nursing care quality on the ward"
+      ],
+      "groups": ["nursing", "ward_management"]
+    },
+    {
+      "key": "bed_and_discharge_coordination",
+      "title": "Bed and Discharge Coordination",
+      "description": "Keeps the ward's bed state current and chases what each planned discharge is waiting for — transport, pharmacy, paperwork, care packages.",
+      "reports_to": "ward_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Lists the outstanding tasks for every planned discharge",
+        "Chases transport, pharmacy and social care on each",
+        "Never decides that a patient is fit for discharge"
+      ]
+    },
+    {
+      "key": "chief_pharmacist",
+      "title": "Chief Pharmacist",
+      "description": "Runs pharmacy and answers for safe supply of medicines.",
+      "reports_to": "medical_director",
+      "responsibilities": [
+        "Medicines formulary and controlled drugs",
+        "Pharmacy stock and procurement"
+      ],
+      "groups": ["pharmacy"]
+    },
+    {
+      "key": "pharmacy_stock_watch",
+      "title": "Pharmacy Stock Watch",
+      "description": "Watches pharmacy stock, expiry dates and supplier shortages, and alerts before a medicine runs out.",
+      "reports_to": "chief_pharmacist",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Forecasts stock-outs from usage and lead times",
+        "Flags items nearing expiry",
+        "Never substitutes one medicine for another"
+      ]
+    },
+    {
+      "key": "head_of_patient_access",
+      "title": "Head of Patient Access",
+      "description": "Runs referrals, admissions, waiting lists and medical records.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Waiting list management and admissions administration",
+        "Medical records requests"
+      ],
+      "groups": ["patient_access"]
+    },
+    {
+      "key": "referral_intake",
+      "title": "Referral Intake",
+      "description": "Receives referrals from outside the hospital, checks they are complete and routes each to the right department's queue for clinical review.",
+      "reports_to": "head_of_patient_access",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Registers each referral and requests anything missing from the referrer",
+        "Routes it to the named specialty for a clinician to prioritise",
+        "Never sets or changes clinical urgency"
+      ]
+    },
+    {
+      "key": "finance_director",
+      "title": "Finance Director",
+      "description": "Runs finance, billing and procurement for the hospital.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Budgets, reporting and payments",
+        "Contracts with insurers and funders"
+      ],
+      "groups": ["finance_management"]
+    },
+    {
+      "key": "billing_manager",
+      "title": "Billing Manager",
+      "description": "Answers for every episode of care being billed correctly and paid.",
+      "reports_to": "finance_director",
+      "responsibilities": [
+        "Approves claims and handles rejections",
+        "Agrees payment plans with patients"
+      ],
+      "groups": ["billing"]
+    },
+    {
+      "key": "claims_follow_up",
+      "title": "Claims Follow-up",
+      "description": "Checks claims are complete before submission and chases insurers on rejected or unpaid ones.",
+      "reports_to": "billing_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Checks each claim has the codes and documents the payer requires",
+        "Follows up unpaid and rejected claims with the payer",
+        "Never changes clinical coding — sends queries to the coders"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the hospital: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "chief_executive",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

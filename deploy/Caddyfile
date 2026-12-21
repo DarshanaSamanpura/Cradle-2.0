@@ -1,0 +1,10 @@
+# Caddy — TLS for the Cradle agent (docker-compose.yml).
+# {$DOMAIN} comes from the environment; Caddy obtains and renews its
+# certificate automatically. "localhost" serves Caddy's own local certificate.
+{$DOMAIN} {
+	encode zstd gzip
+	# The chat stream is server-sent events: pass each chunk on at once.
+	reverse_proxy frontend:80 {
+		flush_interval -1
+	}
+}

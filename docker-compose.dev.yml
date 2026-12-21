@@ -1,0 +1,191 @@
+# docker-compose.dev.yml — Linux-parity development stack
+#
+# Gives Windows developers a Debian/glibc environment matching a Google
+# Cloud server, with live code reloading on both backend and frontend.
+# Source code is bind-mounted from the host — no git clone needed.
+#
+# Usage:
+#   docker compose -f docker-compose.dev.yml up        # start (foreground)
+#   docker compose -f docker-compose.dev.yml up -d     # start (detached)
+#   docker compose -f docker-compose.dev.yml down       # stop + remove containers
+#   docker compose -f docker-compose.dev.yml logs -f    # stream all logs
+#
+# Open in browser: http://localhost:5173
+#
+# Network flow:
+#
+#   browser :5173 → frontend (Vite dev server)
+#       /api/* → backend :8000   (HTTP proxy, Vite handles this — this
+#                                  includes the /api/agui/* chat streams (SSE),
+#                                  plain HTTP, no special proxy config needed)
+#
+# Backend is also reachable directly at http://localhost:8000 for API
+# testing with curl or a REST client.
+#
+# The stack brings up its own PostgreSQL for the app database (users and
+# sessions). It is NOT published on a host port: 5432 is very often already
+# taken, by a host PostgreSQL or by another project's container, and a port
+# clash would stop the whole stack. The backend reaches it over the compose
+# network; see the commented `ports` on the postgres service if you want to
+# psql into it from the host.
+#
+# It also runs Redis, for the event bus (EVENT_BUS=redis). Likewise not
+# published on a host port, for the same reason as postgres — and because event
+# bodies carry real records, so the stream is data, not a cache. Development
+# only: a deployed Redis needs a password and TLS. The backend's
+# default is still EVENT_BUS=memory, so Redis sits idle until .env selects it —
+# the stack runs it anyway so switching is an .env edit, not a compose edit.
+#
+# There is no separate worker service. The job runner (deadline escalation,
+# budget warnings, sweeps, audit retention) and the seat runtime (agents woken by
+# business events) are threads inside each backend process, started in per-user
+# mode only. Every replica runs both; they are safe to run side by side, since
+# jobs claim rows with SKIP LOCKED and seats claim cases with leases — checked
+# with several backends on one database in the 2026-10-05 hardening pass.
+#
+# Prerequisite: copy backend/.env.example to backend/.env and fill in
+# values before starting the stack.
+
+# Compose project name, set explicitly and deliberately.
+#
+# Without it, Docker Compose derives the project name from the directory, which
+# for a Cradle checkout is very often just "cradle". Two unrelated stacks in two
+# directories both called "cradle" then share a project namespace, and bringing
+# one up can ADOPT AND RECREATE the other's containers where a service name
+# matches -- "postgres" being the obvious collision. That happened during this
+# migration's own testing: an unrelated stack's postgres container was replaced.
+# Its data volume survived (volumes are not destroyed on recreate) but the
+# container was gone. An explicit name makes this stack's namespace its own.
+#
+# The name must be this project's own: `make init` sets it from the agent's
+# name (`garage-desk-dev`). Left as the template's name, every project made from
+# Cradle shares it, and bringing one up recreates another's containers (the
+# pilot's F34). For the same reason no service sets `container_name` — Compose
+# names each container after the project. Renaming a project that already ran
+# gives it new, empty volumes; the old ones stay under the old name.
+#
+# Host ports 8000 and 5173 are fixed. A second stack on the same ports fails to
+# start, loudly and harmlessly; to run two at once, change one's `ports`.
+name: cradle-agent-dev
+
+services:
+
+  # ─── Backend (FastAPI + uvicorn --reload) ──────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    env_file:
+      - path: ./backend/.env
+        required: false          # stack starts even without .env; defaults apply
+    environment:
+      # Required for Task 1 fix: set in os.environ before LiteLLM imports.
+      # Docker environment vars land in os.environ directly — pydantic-settings
+      # .env loading is NOT sufficient for LiteLLM to see this value.
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      # In-container database — reached over the compose network by service name.
+      # Only per-user mode opens a connection; single-fabric ignores this.
+      APP_DB_URL: postgresql://cradle:cradle@postgres:5432/cradle_agent
+      # Used only when EVENT_BUS=redis; the in-memory default ignores it.
+      REDIS_URL: redis://redis:6379/0
+      # uvicorn --reload watches with WatchFiles, which relies on inotify. Edits
+      # made on a Windows (or macOS) host reach the container through the bind
+      # mount without an inotify event, so without polling the backend never
+      # reloads. Found by the authz-frontend hardening smoke test, 2026-10-01.
+      WATCHFILES_FORCE_POLLING: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      # Bind-mount the entire backend/ directory so uvicorn --reload picks up edits.
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/api/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  # ─── PostgreSQL (app database: users + sessions) ───────────────────
+  postgres:
+    # PostgreSQL 17 with pgvector: document search (CRADLE-DECISIONS.md #107).
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: cradle
+      POSTGRES_PASSWORD: cradle
+      # Deliberately not just "cradle": a database named after the project is
+      # exactly what an unrelated Cradle-adjacent container is likely to have
+      # already, and pointing a fresh agent at someone else's users table is
+      # the one mistake worth designing against.
+      POSTGRES_DB: cradle_agent
+      # Text sorts by code point, as on the Alpine image before pgvector. Applies
+      # when the volume is first created; see UPGRADING-CRADLE.md for an old one.
+      POSTGRES_INITDB_ARGS: "--locale=C.UTF-8"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    # Uncomment to reach it from the host. 55433, not 5432 — see the header note.
+    # ports:
+    #   - "55433:5432"
+    healthcheck:
+      # pg_isready, not a TCP probe: postgres accepts connections briefly
+      # during init before it is actually ready to serve the database.
+      test: ["CMD-SHELL", "pg_isready -U cradle -d cradle_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  # ─── Redis (event bus transport: Redis Streams) ─────────────────────
+  redis:
+    image: redis:7-alpine
+    # Append-only file on, so pending (unacknowledged) events survive a
+    # container restart — the reason for Streams over Pub/Sub is that an
+    # event nobody has processed yet is not lost.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-dev-data:/data
+    # Uncomment to reach it from the host. 56380, not 6379 — see the header note.
+    # ports:
+    #   - "56380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  # ─── Frontend (Vite dev server with HMR) ───────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # Vite reads this to proxy /api to the backend container. Without it,
+      # vite.config.ts defaults to localhost:8000 which is unreachable
+      # from inside the frontend container.
+      BACKEND_URL: http://backend:8000
+      # Same reason as WATCHFILES_FORCE_POLLING on the backend: host edits raise
+      # no inotify event in the container, so Vite's watcher (chokidar v3) must
+      # poll, or HMR never fires.
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      # Bind-mount source for HMR — file changes on the Windows host
+      # are reflected in the browser immediately.
+      - ./frontend:/app
+      # Keep the container's Linux-native node_modules intact.
+      # The bind mount above would otherwise overlay /app/node_modules
+      # with the host's Windows binaries (or an empty directory).
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+
+volumes:
+  postgres-dev-data:
+  redis-dev-data:

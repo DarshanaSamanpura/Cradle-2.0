@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design-system tokens — fallback defaults for the pristine starter.
+ * The shared components in src/components/ui/ read these via var(--ds-*).
+ * Once AGENT.md §8 → Frontend design is locked, the chosen preset
+ * (docs/prompts/design-systems/<preset>.md) overrides this block —
+ * component code never changes, only these values do.
+ */
+:root {
+  --ds-font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --ds-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+  --ds-bg: #fafafa;
+  --ds-surface: #ffffff;
+  --ds-border: #e5e5e5;
+  --ds-text: #1a1a1a;
+  --ds-text-muted: #6b7280;
+  --ds-accent: #7c5cff;
+  --ds-accent-hover: #5b3fd1;
+  --ds-error: #dc2626;
+  --ds-success: #16a34a;
+  /* The tint on a form field the Screen Assistant filled, until the person
+   * changes it (lib/screen.ts FILLED_CLASS). A preset may set its own. */
+  --ds-fill: color-mix(in srgb, var(--ds-accent) 12%, var(--ds-surface));
+
+  /* Text drawn on top of --ds-accent / --ds-error (e.g. button labels).
+   * Defaults to white; a preset with a light/bright accent or error
+   * colour overrides these (see docs/prompts/design-systems/_base.md). */
+  --ds-accent-fg: #ffffff;
+  --ds-error-fg: #ffffff;
+
+  --ds-radius: 6px;
+  --ds-radius-lg: 12px;
+  --ds-radius-xl: 16px;
+
+  --ds-duration: 150ms;
+  --ds-easing: ease-out;
+}
+
+html, body, #root { height: 100%; }
+body {
+  font-family: var(--ds-font-body);
+  color: theme("colors.ink");
+  background: #fafafa;
+}

@@ -1,0 +1,176 @@
+{
+  "key": "catering_events",
+  "name": "Catering and events",
+  "version": 2,
+  "description": "A caterer serving corporate clients, weddings and events from a central kitchen: sales and the order desk, kitchen production, logistics and delivery, and finance. Agent seats take orders, chase quotes and coordinate deliveries; menus, pricing exceptions and food safety stay with people.",
+  "positions": [
+    {
+      "key": "managing_director",
+      "title": "Managing Director",
+      "description": "Runs the business and answers for its customers, food safety and profit.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets prices, menu strategy and the annual budget",
+        "Final escalation for complaints and large contracts"
+      ],
+      "groups": ["executive"]
+    },
+    {
+      "key": "sales_manager",
+      "title": "Sales and Events Manager",
+      "description": "Wins and plans events, and answers for every quote and booking being right.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Approves quotes, discounts and event plans",
+        "Owns relationships with corporate clients and venues"
+      ],
+      "groups": ["sales"]
+    },
+    {
+      "key": "order_desk",
+      "title": "Order Desk",
+      "description": "Takes orders by phone, email and web: menu questions, quantities, delivery times and dietary needs, within the published menu and prices.",
+      "reports_to": "sales_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Takes and confirms standard orders from the published menu",
+        "Records allergies and dietary needs on every order",
+        "Passes discounts, custom menus and events over a set size to the Sales and Events Manager"
+      ]
+    },
+    {
+      "key": "quote_follow_up",
+      "title": "Quote Follow-up",
+      "description": "Follows up open quotes and tentative bookings until the client confirms, declines or the date passes.",
+      "reports_to": "sales_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Reminds clients about open quotes on a schedule",
+        "Records each answer and releases dates that lapse",
+        "Never changes a quoted price"
+      ]
+    },
+    {
+      "key": "head_chef",
+      "title": "Head Chef",
+      "description": "Runs the kitchen and answers for food quality, safety and production on time.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Sets recipes, portions and the production plan",
+        "Signs off food safety records"
+      ],
+      "groups": ["kitchen_management", "food_safety"]
+    },
+    {
+      "key": "kitchen_supervisor",
+      "title": "Kitchen Supervisor",
+      "description": "Runs each production shift and the kitchen team.",
+      "reports_to": "head_chef",
+      "responsibilities": [
+        "Runs shifts against the production plan",
+        "Records temperatures and cleaning checks"
+      ],
+      "groups": ["kitchen", "food_safety"]
+    },
+    {
+      "key": "production_planning",
+      "title": "Production Planning",
+      "description": "Turns confirmed orders into a daily production plan and ingredient list, and flags what stock will not cover.",
+      "reports_to": "head_chef",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Totals portions per recipe and day from confirmed orders",
+        "Compares ingredients needed with stock and open purchase orders",
+        "Proposes purchase orders for the Head Chef to approve"
+      ]
+    },
+    {
+      "key": "food_safety_watch",
+      "title": "Food Safety Watch",
+      "description": "Watches temperature logs, cleaning checks and allergen records, and alerts the kitchen when one is missing or out of range.",
+      "reports_to": "head_chef",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Flags missing or out-of-range temperature and cleaning records",
+        "Checks every order with an allergy has a matching kitchen note",
+        "Never marks a check as done itself"
+      ]
+    },
+    {
+      "key": "logistics_manager",
+      "title": "Logistics Manager",
+      "description": "Runs drivers, vans and event set-up, and answers for deliveries arriving on time and intact.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Plans routes and assigns drivers",
+        "Handles delivery problems on the day"
+      ],
+      "groups": ["logistics"]
+    },
+    {
+      "key": "delivery_coordination",
+      "title": "Delivery Coordination",
+      "description": "Confirms delivery windows and site access with clients and venues, and keeps drivers and clients updated on the day.",
+      "reports_to": "logistics_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Confirms address, access and contact the day before",
+        "Sends clients arrival updates and reports delays to the Logistics Manager"
+      ]
+    },
+    {
+      "key": "finance_manager",
+      "title": "Finance Manager",
+      "description": "Runs invoicing, supplier payments and the books.",
+      "reports_to": "managing_director",
+      "responsibilities": [
+        "Approves supplier payments and credit terms",
+        "Month-end close"
+      ],
+      "groups": ["finance"]
+    },
+    {
+      "key": "invoicing_and_collections",
+      "title": "Invoicing and Collections",
+      "description": "Raises invoices after each delivery or event, and chases overdue ones.",
+      "reports_to": "finance_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Invoices delivered orders against what was confirmed",
+        "Sends reminders on overdue invoices and records promises to pay",
+        "Passes disputes to the Finance Manager"
+      ]
+    },
+    {
+      "key": "supplier_invoice_matching",
+      "title": "Supplier Invoice Matching",
+      "description": "Matches supplier invoices to purchase orders and deliveries received by the kitchen.",
+      "reports_to": "finance_manager",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches invoice, purchase order and goods received",
+        "Sends price and quantity differences to the Finance Manager"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the catering and events: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "managing_director",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

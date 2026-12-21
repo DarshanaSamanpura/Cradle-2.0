@@ -1,0 +1,1230 @@
+<!doctype html>
+<!--
+  REFERENCE PROTOTYPE — the authorization admin screens and "My access",
+  approved by the Cradle maintainers on 2026-10-01. Open it in a browser.
+
+  It is a design reference, NOT code to copy: the data is mock, and the "mock
+  backend" section re-implements the reach rule only so the page can play the
+  server's part. A real UI never does that — see docs/guides/AUTHZ-FRONTEND.md.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Access Administration Prototype</title>
+</head><body>
+<style>
+/* Layout: app header + admin area (side nav on desktop, tabs on phone); dialogs are native <dialog>. */
+:root {
+  --ds-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --ds-font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ds-bg: #fafafa;
+  --ds-surface: #ffffff;
+  --ds-sunken: #f4f3f8;
+  --ds-border: #e5e5e5;
+  --ds-text: #1a1a1a;
+  --ds-text-muted: #6b7280;
+  --ds-accent: #7c5cff;
+  --ds-accent-hover: #5b3fd1;
+  --ds-accent-soft: #f1edff;
+  --ds-accent-fg: #ffffff;
+  --ds-error: #dc2626;
+  --ds-error-soft: #fef2f2;
+  --ds-error-border: #fecaca;
+  --ds-success: #16a34a;
+  --ds-note: #8a5a00;
+  --ds-note-soft: #fff8e6;
+  --ds-note-border: #f3d58a;
+  --risk-read: #4b5563;  --risk-read-bg: #f3f4f6;
+  --risk-write: #1d4ed8; --risk-write-bg: #eff4ff;
+  --risk-irr: #b91c1c;   --risk-irr-bg: #fef2f2;
+  --risk-ext: #92400e;   --risk-ext-bg: #fff7e6;
+  --ds-radius: 6px;
+  --ds-radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ds-bg: #121214; --ds-surface: #1b1b1f; --ds-sunken: #232329; --ds-border: #2f2f36;
+    --ds-text: #ececf1; --ds-text-muted: #9a9aa6; --ds-accent: #9b85ff; --ds-accent-hover: #b4a3ff;
+    --ds-accent-soft: #2a2442; --ds-accent-fg: #14111f; --ds-error: #f87171; --ds-error-soft: #2c1414;
+    --ds-error-border: #5c2323; --ds-success: #4ade80; --ds-note: #f2c661; --ds-note-soft: #2a2312;
+    --ds-note-border: #5a4718;
+    --risk-read: #c4c4cc; --risk-read-bg: #2a2a30; --risk-write: #93b4ff; --risk-write-bg: #1a2340;
+    --risk-irr: #fca5a5; --risk-irr-bg: #3a1717; --risk-ext: #f6c177; --risk-ext-bg: #362712;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ds-bg: #121214; --ds-surface: #1b1b1f; --ds-sunken: #232329; --ds-border: #2f2f36;
+  --ds-text: #ececf1; --ds-text-muted: #9a9aa6; --ds-accent: #9b85ff; --ds-accent-hover: #b4a3ff;
+  --ds-accent-soft: #2a2442; --ds-accent-fg: #14111f; --ds-error: #f87171; --ds-error-soft: #2c1414;
+  --ds-error-border: #5c2323; --ds-success: #4ade80; --ds-note: #f2c661; --ds-note-soft: #2a2312;
+  --ds-note-border: #5a4718;
+  --risk-read: #c4c4cc; --risk-read-bg: #2a2a30; --risk-write: #93b4ff; --risk-write-bg: #1a2340;
+  --risk-irr: #fca5a5; --risk-irr-bg: #3a1717; --risk-ext: #f6c177; --risk-ext-bg: #362712;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--ds-bg); color: var(--ds-text); font-family: var(--ds-font-body); font-size: 14px; line-height: 1.5; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 16px; font-weight: 600; }
+h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ds-text-muted); }
+p { margin: 0; }
+code, .mono { font-family: var(--ds-font-mono); font-size: 12.5px; }
+a { color: var(--ds-accent); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+
+/* prototype bar */
+.proto { background: var(--ds-sunken); border-bottom: 1px solid var(--ds-border); padding-block: 8px; padding-inline: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 12.5px; color: var(--ds-text-muted); }
+.proto strong { color: var(--ds-text); font-weight: 600; }
+.proto label { display: inline-flex; gap: 6px; align-items: center; }
+.proto select { background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 3px 6px; }
+
+/* app header */
+.app-head { background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); padding-inline: 16px; display: flex; align-items: center; gap: 24px; min-height: 52px; flex-wrap: wrap; }
+.brand { font-weight: 650; display: flex; gap: 8px; align-items: center; }
+.brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--ds-accent); }
+.top-nav { display: flex; gap: 4px; flex: 1; }
+.top-nav a { text-decoration: none; color: var(--ds-text-muted); padding: 6px 10px; border-radius: var(--ds-radius); }
+.top-nav a[aria-current="page"] { color: var(--ds-text); background: var(--ds-sunken); }
+.top-nav a:hover { color: var(--ds-text); }
+.who { font-size: 12.5px; color: var(--ds-text-muted); }
+
+/* layout */
+.shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto; padding-block: 28px 64px; padding-inline: 16px; }
+.side { display: flex; flex-direction: column; gap: 2px; position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; padding-top: 4px; }
+.side .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ds-text-muted); padding: 0 10px 6px; }
+.side a { text-decoration: none; color: var(--ds-text); padding: 7px 10px; border-radius: var(--ds-radius); display: flex; justify-content: space-between; }
+.side a[aria-current="page"] { background: var(--ds-accent-soft); color: var(--ds-accent-hover); font-weight: 550; }
+.side a .count { color: var(--ds-text-muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.main { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.single { max-width: 820px; margin: 0 auto; padding-block: 28px 64px; padding-inline: 16px; display: flex; flex-direction: column; gap: 20px; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 16px 48px; }
+  .side { position: static; flex-direction: row; overflow-x: auto; border-bottom: 1px solid var(--ds-border); padding-bottom: 6px; }
+  .side .label { display: none; }
+  .side a { white-space: nowrap; }
+}
+
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.page-head .sub { color: var(--ds-text-muted); margin-top: 2px; }
+.crumb { font-size: 12.5px; color: var(--ds-text-muted); margin-bottom: 6px; }
+.crumb a { color: var(--ds-text-muted); }
+
+.panel { background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--ds-border); flex-wrap: wrap; }
+.panel-head .hint { color: var(--ds-text-muted); font-size: 12.5px; }
+.panel-body { padding: 16px; }
+.empty { padding: 20px 16px; color: var(--ds-text-muted); }
+
+/* tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ds-text-muted); font-weight: 600; padding: 10px 16px; border-bottom: 1px solid var(--ds-border); white-space: nowrap; }
+td { padding: 11px 16px; border-bottom: 1px solid var(--ds-border); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.link-row { cursor: pointer; }
+tr.link-row:hover td { background: var(--ds-sunken); }
+.cell-title { font-weight: 550; }
+.cell-sub { color: var(--ds-text-muted); font-size: 12.5px; }
+td.actions { text-align: right; white-space: nowrap; }
+
+/* controls */
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ds-border); background: var(--ds-surface); border-radius: var(--ds-radius); padding: 6px 12px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--ds-sunken); }
+.btn.primary { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-accent-fg); }
+.btn.primary:hover { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); }
+.btn.danger { color: var(--ds-error); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--ds-text-muted); padding: 4px 8px; }
+.btn.ghost:hover { color: var(--ds-error); background: var(--ds-error-soft); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.input, .select { border: 1px solid var(--ds-border); background: var(--ds-surface); border-radius: var(--ds-radius); padding: 7px 10px; width: 100%; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > span { font-size: 12.5px; font-weight: 550; }
+.field .help { font-size: 12px; color: var(--ds-text-muted); }
+
+.badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.risk-read { color: var(--risk-read); background: var(--risk-read-bg); }
+.risk-write { color: var(--risk-write); background: var(--risk-write-bg); }
+.risk-irreversible { color: var(--risk-irr); background: var(--risk-irr-bg); }
+.risk-external { color: var(--risk-ext); background: var(--risk-ext-bg); }
+.badge.retired { color: var(--ds-text-muted); background: var(--ds-sunken); border: 1px dashed var(--ds-border); }
+.badge.agent { color: var(--ds-accent-hover); background: var(--ds-accent-soft); }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--ds-font-mono); font-size: 12px; background: var(--ds-sunken); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 1px 6px; }
+.chip button { border: 0; background: none; cursor: pointer; color: var(--ds-text-muted); padding: 0 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cap-key { font-family: var(--ds-font-mono); font-size: 12.5px; }
+.cap-key .res { color: var(--ds-text-muted); }
+
+/* refusal alert — the server's reason, verbatim */
+.refusal { border: 1px solid var(--ds-error-border); background: var(--ds-error-soft); border-radius: var(--ds-radius); padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; }
+.refusal .code { font-family: var(--ds-font-mono); font-size: 11.5px; font-weight: 700; color: var(--ds-error); padding-top: 2px; }
+.refusal .title { font-weight: 600; color: var(--ds-error); }
+.refusal .detail { grid-column: 2; overflow-wrap: anywhere; }
+.refusal button { grid-row: 1; grid-column: 3; }
+
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--ds-text); color: var(--ds-bg); padding: 8px 14px; border-radius: var(--ds-radius); font-size: 13px; z-index: 50; max-width: calc(100% - 32px); }
+
+/* design notes */
+.note { border: 1px dashed var(--ds-note-border); background: var(--ds-note-soft); color: var(--ds-text); border-radius: var(--ds-radius); padding: 8px 10px; font-size: 12.5px; display: flex; gap: 8px; }
+.note::before { content: "NOTE"; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--ds-note); padding-top: 2px; }
+body:not(.notes) .note { display: none; }
+
+/* restriction rows */
+.restr { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--ds-border); }
+.restr:last-child { border-bottom: 0; }
+.restr-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.restr-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.restr-line .k { font-size: 12px; color: var(--ds-text-muted); min-width: 88px; }
+.plain { color: var(--ds-text); }
+
+/* dialogs */
+dialog { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); color: var(--ds-text); padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+dialog::backdrop { background: rgb(10 10 20 / 0.45); }
+.dlg-head { padding: 16px 18px 4px; display: flex; flex-direction: column; gap: 2px; }
+.dlg-head p { color: var(--ds-text-muted); font-size: 13px; }
+.dlg-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-foot { padding: 12px 18px 16px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--ds-border); }
+.pick-list { border: 1px solid var(--ds-border); border-radius: var(--ds-radius); max-height: 300px; overflow-y: auto; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 12px; border-bottom: 1px solid var(--ds-border); cursor: pointer; width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-top: 0; }
+.pick:last-child { border-bottom: 0; }
+.pick:hover { background: var(--ds-sunken); }
+.pick[aria-selected="true"] { background: var(--ds-accent-soft); }
+.pick .desc { grid-column: 1 / -1; color: var(--ds-text-muted); font-size: 12.5px; }
+.pick.held-not .desc::after { content: " · you do not hold this"; color: var(--ds-error); }
+
+/* predicate editor */
+.pred-group { border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--ds-sunken); }
+.pred-group-head { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+.pred-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 6px; align-items: center; }
+@media (max-width: 520px) { .pred-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.pred-or { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ds-text-muted); }
+.json-preview { background: var(--ds-sunken); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 8px 10px; font-family: var(--ds-font-mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
+details summary { cursor: pointer; font-size: 12.5px; color: var(--ds-text-muted); }
+
+/* my access */
+.access-list { display: flex; flex-direction: column; }
+.access-res { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 6px 20px; padding: 14px 16px; border-bottom: 1px solid var(--ds-border); }
+.access-res:last-child { border-bottom: 0; }
+.access-res .name { font-weight: 600; font-family: var(--ds-font-mono); font-size: 13px; }
+.access-res ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+@media (max-width: 560px) { .access-res { grid-template-columns: minmax(0, 1fr); } }
+.chat-ph { color: var(--ds-text-muted); padding: 40px 16px; text-align: center; }
+
+.facts { display: flex; flex-direction: column; }
+.fact { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 16px; padding: 11px 16px; border-bottom: 1px solid var(--ds-border); align-items: baseline; }
+.fact:last-child { border-bottom: 0; }
+.fact .k { font-size: 12.5px; color: var(--ds-text-muted); }
+.fact > span:last-child { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+@media (max-width: 560px) { .fact { grid-template-columns: minmax(0, 1fr); } }
+.code-block { margin: 0; background: var(--ds-sunken); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 12px 14px; font-family: var(--ds-font-mono); font-size: 12.5px; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cap-title .cap-key { font-size: 20px; }
+a.cap-link { text-decoration: none; color: inherit; }
+a.cap-link:hover .cap-key, a.chip.cap-link:hover { color: var(--ds-accent); }
+.api-details { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.api-details > summary { font-size: 13px; }
+.retired-banner { border: 1px dashed var(--ds-border); background: var(--ds-sunken); border-radius: var(--ds-radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.retired-banner strong { font-weight: 600; }
+
+.kind-service { color: var(--risk-write); background: var(--risk-write-bg); }
+.kind-special { color: var(--risk-ext); background: var(--risk-ext-bg); }
+.kind-memory { color: var(--ds-accent-hover); background: var(--ds-accent-soft); }
+.kind-filter { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); overflow: hidden; align-self: flex-start; background: var(--ds-surface); }
+.seg { border: 0; border-right: 1px solid var(--ds-border); background: transparent; padding: 6px 12px; cursor: pointer; font-weight: 500; }
+.seg:last-child { border-right: 0; }
+.seg.on { background: var(--ds-accent-soft); color: var(--ds-accent-hover); }
+.seg .count { color: var(--ds-text-muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) { .btn, .pick, tr.link-row td { transition: background 120ms ease-out; } }
+</style>
+
+<div class="proto" role="region" aria-label="Prototype controls">
+  <span><strong>Prototype</strong> · mock data for a fictional HR agent · nothing is saved</span>
+  <label for="viewer">Viewing as
+    <select id="viewer">
+      <option value="p1">Priya Shah (administrator)</option>
+      <option value="p3">Tom Okafor (HR staff, not an admin)</option>
+    </select>
+  </label>
+  <label for="notes-toggle"><input type="checkbox" id="notes-toggle" checked> Show design notes</label>
+  <button class="btn" id="reset" type="button">Reset data</button>
+</div>
+
+<header class="app-head">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Halden Assistant</div>
+  <nav class="top-nav" id="top-nav" aria-label="Main"></nav>
+  <span class="who" id="who"></span>
+</header>
+
+<div id="view"></div>
+
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+// Shown instead of a blank page if anything below fails to run.
+window.addEventListener("error", (e) => {
+  const v = document.getElementById("view");
+  if (v && !v.dataset.failed) { v.dataset.failed = "1"; v.innerHTML = '<div class="single"><div class="refusal" role="alert"><span class="code">JS</span><span class="title">The prototype failed to start</span><span></span><span class="detail"></span></div></div>'; v.querySelector(".detail").textContent = String(e.message || e.error); }
+});
+</script>
+<script>
+(() => {
+"use strict";
+
+// ── mock backend ────────────────────────────────────────────────────
+// Mirrors backend/agent/services/authz_admin: same reach rule, same refusal
+// wording, same status codes. In a real project none of this is client code —
+// the UI only sends the request and shows what comes back.
+
+const OPS = [
+  ["eq", "is"], ["ne", "is not"], ["in", "is one of"], ["not_in", "is not one of"],
+  ["lt", "is less than"], ["lte", "is at most"], ["gt", "is more than"], ["gte", "is at least"],
+  ["is_null", "is empty"], ["is_not_null", "is not empty"],
+];
+const OP_WORDS = Object.fromEntries(OPS);
+const LIST_OPS = new Set(["in", "not_in"]);
+const NULL_OPS = new Set(["is_null", "is_not_null"]);
+
+function seed() {
+  return {
+    // [key, risk, description, module, function, kind, entity, entity_from_result, audit_fields, retired_at]
+    capabilities: [
+      ["authz_capability:list", "read", "Every capability the system has declared, retired ones included.", "agent.services.authz_admin.queries", "list_capabilities"],
+      ["authz_capability:read", "read", "One capability: its declaration, events, and the groups that grant it.", "agent.services.authz_admin.queries", "get_capability"],
+      ["authz_event:read", "read", "One event type: its source capability, what its body and the audit log carry, and who may subscribe.", "agent.services.authz_admin.event_detail", "get_event", "service", "key"],
+      ["authz_tool:list", "read", "Every tool the agent has: the SDK's memory tools and the project's own.", "agent.services.authz_admin.tool_catalog", "list_tools"],
+      ["authz_event:list", "read", "Every event type the system can emit — what a subscription may name.", "agent.services.authz_admin.queries", "list_events"],
+      ["authz_group:list", "read", "The caller's tenant's groups, each with its capabilities and member count.", "agent.services.authz_admin.queries", "list_groups"],
+      ["authz_group:read", "read", "One group: its capabilities, members and group-scope restrictions.", "agent.services.authz_admin.queries", "get_group", "service", "group_id"],
+      ["authz_group:create", "write", "Create a group in the caller's tenant.", "agent.services.authz_admin.groups", "create_group", "service", null, "id", ["name"]],
+      ["authz_group:update", "write", "Rename or re-describe a group.", "agent.services.authz_admin.groups", "update_group", "service", "group_id", null, ["name"]],
+      ["authz_group:delete", "irreversible", "Delete a group, with its grants, memberships and restrictions.", "agent.services.authz_admin.groups", "delete_group", "service", "group_id"],
+      ["authz_grant:add", "write", "Grant a capability to a group — only one you hold, and only if the group stays within your reach.", "agent.services.authz_admin.groups", "grant_capability", "service", "group_id", null, ["capability"]],
+      ["authz_grant:remove", "write", "Revoke a capability from a group — within reach, like granting.", "agent.services.authz_admin.groups", "revoke_capability", "service", "group_id", null, ["capability"]],
+      ["authz_member:add", "write", "Add a principal to a group within your reach.", "agent.services.authz_admin.groups", "add_member", "service", "group_id", null, ["member_id"]],
+      ["authz_member:remove", "write", "Remove a principal from a group within your reach.", "agent.services.authz_admin.groups", "remove_member", "service", "group_id", null, ["member_id"]],
+      ["authz_principal:list", "read", "The caller's tenant's principals, optionally filtered by email prefix.", "agent.services.authz_admin.principals", "list_principals"],
+      ["authz_principal:read", "read", "One principal: the groups it belongs to and its principal-scope restrictions.", "agent.services.authz_admin.principals", "get_principal_detail", "service", "principal_id"],
+      ["authz_restriction:create", "write", "Narrow a group's or a principal's access to one resource.", "agent.services.authz_admin.restrictions", "create_restriction", "service", null, "id", ["scope", "target_id", "resource"]],
+      ["authz_restriction:delete", "write", "Lift a restriction — only where that cannot widen anyone beyond your reach.", "agent.services.authz_admin.restrictions", "delete_restriction", "service", "restriction_id"],
+      ["employee:list", "read", "List employee records, filtered and column-shaped for the caller.", "agent.services.employee.queries", "list_employees"],
+      ["employee:read", "read", "Read one employee record.", "agent.services.employee.queries", "get_employee", "service", "employee_id", null, ["department"]],
+      ["employee:update", "write", "Change fields on one employee record.", "agent.services.employee.commands", "update_employee", "service", "employee_id", null, ["department", "changed_fields"]],
+      ["payroll:read", "read", "Read payroll runs and payslips.", "agent.services.payroll.queries", "list_payroll_runs"],
+      ["payroll:run", "irreversible", "Run payroll for a period. Money moves and cannot be pulled back.", "agent.services.payroll.commands", "run_payroll", "service", null, "run_id", ["period", "employee_count", "total_gross"]],
+      ["invoice:list", "read", "List supplier invoices.", "agent.services.invoices.queries", "list_invoices"],
+      ["invoice:send", "external", "Email an invoice to a supplier.", "agent.toolkits.invoices", "send_invoice", "tool", "invoice_id", null, ["supplier_id", "sent_to"]],
+      ["payslip:read_pdf", "read", "Read the figures from an uploaded payslip PDF.", "agent.toolkits.payslips", "read_payslip_pdf", "tool", null, null, ["page_count"]],
+      ["report:export", "read", "Export a report as CSV.", "agent.services.reports.queries", "export_report", "service", null, null, ["report", "row_count"]],
+      ["report:export_legacy", "read", "Old CSV export, replaced by report:export.", "agent.services.reports.legacy", "export_csv", "service", null, null, [], "2026-08-14"],
+    ].map(([key, risk, description, module, fn, kind = "service", entity = null, entity_from_result = null, audit_fields = [], retired_at = null]) =>
+      ({ key, risk, description, module, function: fn, kind, entity, entity_from_result, audit_fields, retired_at, retired: !!retired_at })),
+    principals: [
+      { id: "p1", kind: "human", email: "priya.shah@halden.example", owner: null },
+      { id: "p2", kind: "human", email: "marcus.lee@halden.example", owner: null },
+      { id: "p3", kind: "human", email: "tom.okafor@halden.example", owner: null },
+      { id: "p4", kind: "human", email: "lena.berg@halden.example", owner: null },
+      { id: "p5", kind: "human", email: "amara.diallo@halden.example", owner: null },
+      { id: "p6", kind: "human", email: "alex.romero@halden.example", owner: null },
+      { id: "p7", kind: "agent", email: null, owner: "p1" },
+    ],
+    groups: [
+      { id: "g1", name: "authz-admins", description: "Created by make authz-grant.",
+        caps: ["authz_capability:list", "authz_capability:read", "authz_event:list", "authz_event:read", "authz_tool:list", "authz_group:create", "authz_group:delete",
+               "authz_group:list", "authz_group:read", "authz_group:update", "authz_grant:add",
+               "authz_grant:remove", "authz_member:add", "authz_member:remove", "authz_principal:list",
+               "authz_principal:read", "authz_restriction:create", "authz_restriction:delete"],
+        members: ["p1"] },
+      { id: "g2", name: "hr-staff", description: "Everyday HR work on employee records.",
+        caps: ["employee:list", "employee:read", "employee:update", "payroll:read"],
+        members: ["p1", "p3", "p4"] },
+      { id: "g3", name: "payroll-runners", description: "May run payroll at month end.",
+        caps: ["payroll:read", "payroll:run"], members: ["p2"] },
+      { id: "g4", name: "regional-managers", description: "Managers see their region's people, without pay or identity numbers.",
+        caps: ["employee:list", "employee:read"], members: ["p5", "p6"] },
+      { id: "g5", name: "finance-viewers", description: "Read-only finance access.",
+        caps: ["invoice:list", "report:export", "report:export_legacy"], members: ["p2"] },
+    ],
+    restrictions: [
+      { id: "r1", scope: "group", target: "g2", resource: "employee", cols: ["ssn", "bank_account"], pred: null },
+      { id: "r2", scope: "group", target: "g4", resource: "employee", cols: ["ssn", "bank_account", "salary"],
+        pred: { field: "department", op: "in", value: ["sales", "support"] } },
+      { id: "r3", scope: "principal", target: "p3", resource: "employee", cols: [],
+        pred: { field: "department", op: "eq", value: "support" } },
+      { id: "r4", scope: "principal", target: "p1", resource: "employee", cols: ["ssn"], pred: null },
+      { id: "r5", scope: "principal", target: "p4", resource: "payroll", cols: ["bonus"], pred: null },
+    ],
+  };
+}
+
+let db = seed();
+let nextId = 100;
+const id = (p) => `${p}${nextId++}`;
+
+class ApiError extends Error {
+  constructor(status, detail, capability) { super(`${status} ${detail}`); this.status = status; this.detail = detail; this.capability = capability; }
+}
+const refuse = (detail) => { throw new ApiError(403, detail); };
+
+const groupById = (gid) => db.groups.find((g) => g.id === gid);
+const principalById = (pid) => db.principals.find((p) => p.id === pid);
+const capByKey = (k) => db.capabilities.find((c) => c.key === k);
+const resourceOf = (key) => key.split(":")[0];
+const restrictionsOf = (scope, target) => db.restrictions.filter((r) => r.scope === scope && r.target === target);
+
+// Effective permissions: grants union across groups; a column is hidden only if
+// every group granting the resource hides it; principal restrictions only tighten.
+function permissionsOf(pid) {
+  const groups = db.groups.filter((g) => g.members.includes(pid));
+  const caps = new Set(groups.flatMap((g) => g.caps.filter((k) => !capByKey(k).retired)));
+  const denied = {}, filters = {};
+  for (const res of new Set([...caps].map(resourceOf))) {
+    const granting = groups.filter((g) => g.caps.some((k) => resourceOf(k) === res));
+    const sets = granting.map((g) => new Set(restrictionsOf("group", g.id).filter((r) => r.resource === res).flatMap((r) => r.cols)));
+    let hidden = sets.length ? [...sets[0]].filter((c) => sets.every((s) => s.has(c))) : [];
+    const groupFilters = granting.map((g) => restrictionsOf("group", g.id).filter((r) => r.resource === res && r.pred));
+    const filtered = groupFilters.every((f) => f.length > 0);
+    const own = restrictionsOf("principal", pid).filter((r) => r.resource === res);
+    hidden = [...new Set([...hidden, ...own.flatMap((r) => r.cols)])].sort();
+    if (hidden.length) denied[res] = hidden;
+    const any_of = filtered ? groupFilters.map((f) => f.map((r) => r.pred)) : [];
+    const all_of = own.filter((r) => r.pred).map((r) => r.pred);
+    if (any_of.length || all_of.length) filters[res] = { any_of, all_of };
+  }
+  return { capabilities: [...caps].sort(), denied_columns: denied, row_filters: filters };
+}
+
+function shortfall(holder, grant) {
+  const reasons = [];
+  const missing = grant.caps.filter((k) => !holder.capabilities.includes(k)).sort();
+  if (missing.length) reasons.push(`it grants capabilities you do not hold: ${missing.join(", ")}`);
+  for (const res of [...new Set(grant.caps.map(resourceOf))].sort()) {
+    const groupHides = new Set(grant.restrictions.filter((r) => r.resource === res).flatMap((r) => r.cols));
+    const shown = (holder.denied_columns[res] || []).filter((c) => !groupHides.has(c));
+    if (shown.length) reasons.push(`it shows ${res} columns hidden from you: ${shown.join(", ")}`);
+    if (holder.row_filters[res] && !grant.restrictions.some((r) => r.resource === res && r.pred)) reasons.push(`it filters ${res} rows less strictly than you are filtered`);
+  }
+  return reasons;
+}
+function requireWithinReach(grant, action) {
+  const reasons = shortfall(permissionsOf(viewer), grant);
+  if (reasons.length) refuse(`cannot ${action}: the group would be beyond your reach — ${reasons.join("; ")}`);
+}
+const grantOf = (g, extra = {}) => ({
+  caps: [...g.caps, ...(extra.cap ? [extra.cap] : [])].filter((k) => !capByKey(k).retired),
+  restrictions: restrictionsOf("group", g.id).filter((r) => r.id !== extra.without),
+});
+function need(capability) {
+  if (!permissionsOf(viewer).capabilities.includes(capability)) throw new ApiError(403, "not permitted", capability);
+}
+const notFound = (what, ident) => { throw new ApiError(404, `${what} '${ident}' not found`); };
+
+const server = {
+  entitlements: () => ({ principal_id: viewer, kind: "human", ...permissionsOf(viewer) }),
+  createGroup(name, description) {
+    need("authz_group:create");
+    name = name.trim();
+    if (!name) refuse("a group needs a name");
+    if (db.groups.some((g) => g.name === name)) throw new ApiError(409, `a group named '${name}' already exists`);
+    const g = { id: id("g"), name, description: description || null, caps: [], members: [] };
+    db.groups.push(g); return g;
+  },
+  updateGroup(gid, name, description) {
+    need("authz_group:update");
+    const g = groupById(gid) || notFound("group", gid);
+    if (db.groups.some((o) => o.id !== gid && o.name === name.trim())) throw new ApiError(409, `a group named '${name.trim()}' already exists`);
+    g.name = name.trim(); g.description = description || null;
+  },
+  deleteGroup(gid) {
+    need("authz_group:delete");
+    const g = groupById(gid) || notFound("group", gid);
+    requireWithinReach(grantOf(g), "delete this group");
+    db.groups = db.groups.filter((o) => o.id !== gid);
+    db.restrictions = db.restrictions.filter((r) => !(r.scope === "group" && r.target === gid));
+  },
+  grant(gid, key) {
+    need("authz_grant:add");
+    const g = groupById(gid) || notFound("group", gid);
+    const cap = capByKey(key) || notFound("capability", key);
+    if (cap.retired) refuse(`${key} is retired and cannot be granted`);
+    requireWithinReach(grantOf(g, { cap: key }), `grant ${key}`);
+    if (!g.caps.includes(key)) g.caps.push(key);
+  },
+  revoke(gid, key) {
+    need("authz_grant:remove");
+    const g = groupById(gid) || notFound("group", gid);
+    requireWithinReach(grantOf(g), `revoke ${key}`);
+    g.caps = g.caps.filter((k) => k !== key);
+  },
+  addMember(gid, pid) {
+    need("authz_member:add");
+    const g = groupById(gid) || notFound("group", gid);
+    requireWithinReach(grantOf(g), "add a member");
+    if (!g.members.includes(pid)) g.members.push(pid);
+  },
+  removeMember(gid, pid) {
+    need("authz_member:remove");
+    const g = groupById(gid) || notFound("group", gid);
+    requireWithinReach(grantOf(g), "remove a member");
+    g.members = g.members.filter((m) => m !== pid);
+  },
+  createRestriction(spec) {
+    need("authz_restriction:create");
+    const ident = /^[a-z_][a-z0-9_]*$/;
+    if (!ident.test(spec.resource)) throw new ApiError(422, `resource '${spec.resource}' is not a plain resource name`);
+    const bad = spec.cols.filter((c) => !ident.test(c));
+    if (bad.length) throw new ApiError(422, `not plain column names: ${bad.map((c) => `'${c}'`).join(", ")}`);
+    if (!spec.cols.length && !spec.pred) throw new ApiError(422, "a restriction must deny columns, filter rows, or both");
+    const p = spec.pred;
+    if (p) {
+      if (!p.field) throw new ApiError(422, "row predicate: row predicate is missing field");
+      if (LIST_OPS.has(p.op) && !(Array.isArray(p.value) && p.value.length)) throw new ApiError(422, `row predicate: operator '${p.op}' needs a list value`);
+    }
+    const r = { id: id("r"), ...spec }; db.restrictions.push(r); return r;
+  },
+  deleteRestriction(rid) {
+    need("authz_restriction:delete");
+    const r = db.restrictions.find((o) => o.id === rid) || notFound("restriction", rid);
+    if (r.scope === "group") requireWithinReach(grantOf(groupById(r.target), { without: rid }), "lift this restriction");
+    else {
+      const me = permissionsOf(viewer);
+      if (me.denied_columns[r.resource] || me.row_filters[r.resource]) refuse(`cannot lift a restriction on ${r.resource}: you are restricted on it yourself`);
+    }
+    db.restrictions = db.restrictions.filter((o) => o.id !== rid);
+  },
+};
+
+// ── client ──────────────────────────────────────────────────────────
+
+let viewer = "p1";
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const can = (cap) => server.entitlements().capabilities.includes(cap);
+const canAdminister = () => server.entitlements().capabilities.some((k) => k.startsWith("authz_"));
+
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 2600);
+}
+function refusalHtml(err) {
+  const title = { 403: "Not allowed", 404: "Not found", 409: "Already exists", 422: "Not valid" }[err.status] || "Something went wrong";
+  const detail = err.status === 403 && err.detail === "not permitted"
+    ? `You do not have <code>${esc(err.capability)}</code>.` : esc(err.detail);
+  return `<div class="refusal" role="alert"><span class="code">${err.status}</span><span class="title">${title}</span>
+    <button class="btn ghost" type="button" data-dismiss aria-label="Dismiss">✕</button><span class="detail">${detail}</span></div>`;
+}
+// Run a write; on refusal, show the server's words in `slot` and keep the dialog open.
+function attempt(fn, slot, done) {
+  try { fn(); done && done(); render(); }
+  catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    slot.innerHTML = refusalHtml(err) + (slot.dataset.note ? `<div class="note">${slot.dataset.note}</div>` : "");
+    slot.querySelector("[data-dismiss]").onclick = () => (slot.innerHTML = "");
+  }
+}
+
+function capKeyHtml(key) {
+  const [res, act] = key.split(":");
+  return `<span class="cap-key"><span class="res">${esc(res)}:</span>${esc(act)}</span>`;
+}
+const riskBadge = (risk) => `<span class="badge risk-${risk}">${risk}</span>`;
+function personLabel(p) {
+  if (p.kind === "agent") {
+    const owner = principalById(p.owner);
+    return `<span class="cell-title">${esc(owner.email.split("@")[0])}'s assistant</span> <span class="badge agent">agent</span><div class="cell-sub">acts for ${esc(owner.email)}</div>`;
+  }
+  return `<span class="cell-title">${esc(p.email)}</span>`;
+}
+const personEmail = (p) => p.email || principalById(p.owner).email;
+
+function predText(p) {
+  if (NULL_OPS.has(p.op)) return `<code>${esc(p.field)}</code> ${OP_WORDS[p.op]}`;
+  const v = Array.isArray(p.value) ? p.value.map((x) => `“${esc(x)}”`).join(", ") : `“${esc(p.value)}”`;
+  return `<code>${esc(p.field)}</code> ${OP_WORDS[p.op]} ${v}`;
+}
+function filterText(f) {
+  const parts = [];
+  if (f.all_of.length) parts.push(f.all_of.map(predText).join(" and "));
+  if (f.any_of.length) parts.push((f.any_of.length > 1 ? "either " : "") + f.any_of.map((alt) => alt.map(predText).join(" and ")).join(" or "));
+  return parts.join(", and ");
+}
+
+// ── views ───────────────────────────────────────────────────────────
+
+const ADMIN_PAGES = [
+  ["groups", "Groups", "authz_group:list", () => db.groups.length],
+  ["people", "People", "authz_principal:list", () => db.principals.length],
+  ["capabilities", "Capabilities", "authz_capability:list", () => catalogRows().filter((r) => !r.retired).length],
+  ["events", "Events", "authz_event:list", () => db.capabilities.filter((c) => !c.retired).length * 2],
+];
+
+function route() {
+  const h = location.hash.slice(1) || "my-access";
+  const admin = { groups: "authz_group:list", people: "authz_principal:list", capabilities: "authz_capability:list", cap: "authz_capability:read", tools: "authz_tool:list", events: "authz_event:list", event: "authz_event:read" };
+  const base = h.startsWith("group-") ? "groups" : h.startsWith("person-") ? "people" : h.startsWith("cap-") ? "cap" : h.startsWith("tool-") ? "tools" : h.startsWith("event-") ? "event" : h;
+  if (admin[base] && !can(admin[base])) { location.replace("#my-access"); return "my-access"; }
+  return h;
+}
+
+function render() {
+  const h = route();
+  const isAdminPage = !["my-access", "chat"].includes(h);
+  $("#top-nav").innerHTML = [
+    `<a href="#chat" ${h === "chat" ? 'aria-current="page"' : ""}>Chat</a>`,
+    canAdminister() ? `<a href="#groups" ${isAdminPage ? 'aria-current="page"' : ""}>Administration</a>` : "",
+    `<a href="#my-access" ${h === "my-access" ? 'aria-current="page"' : ""}>My access</a>`,
+  ].join("");
+  $("#who").textContent = principalById(viewer).email;
+  const view = $("#view");
+  if (h === "chat") { view.innerHTML = `<div class="single"><p class="chat-ph">The agent's chat lives here. Not part of this prototype.</p></div>`; return; }
+  if (h === "my-access") { view.innerHTML = `<div class="single">${myAccess()}</div>`; return; }
+  let body;
+  if (h === "groups") body = groupsList();
+  else if (h.startsWith("group-")) body = groupDetail(h.slice(6));
+  else if (h === "people") body = peopleList();
+  else if (h.startsWith("person-")) body = personDetail(h.slice(7));
+  else if (h === "capabilities") body = capabilityCatalog();
+  else if (h.startsWith("cap-")) body = capabilityDetail(h.slice(4).replace(".", ":"));
+  else if (h === "tools") { location.replace("#capabilities"); return; }
+  else if (h.startsWith("tool-")) body = toolDetail(h.slice(5));
+  else if (h === "events") body = eventsList();
+  else if (h.startsWith("event-")) body = eventDetail(h.slice(6));
+  else { location.replace("#my-access"); return; }
+  const section = h.startsWith("group") ? "groups" : h.startsWith("person") || h === "people" ? "people" : h.startsWith("cap-") ? "capabilities" : h.startsWith("tool-") ? "capabilities" : h.startsWith("event-") ? "events" : h;
+  view.innerHTML = `<div class="shell"><nav class="side" aria-label="Administration"><span class="label">Administration</span>${
+    ADMIN_PAGES.filter(([, , cap]) => can(cap)).map(([k, label, , n]) =>
+      `<a href="#${k}" ${section === k ? 'aria-current="page"' : ""}>${label}<span class="count">${n()}</span></a>`).join("")
+  }</nav><main class="main">${body}</main></div>`;
+  wire(h);
+}
+
+function groupsList() {
+  return `<div class="page-head"><div><h1>Groups</h1><p class="sub">People get access by joining groups. A group grants capabilities and can hide columns or filter rows.</p></div>
+    ${can("authz_group:create") ? `<button class="btn primary" type="button" id="new-group">New group</button>` : ""}</div>
+    <div class="note">Every control here is shown only when the viewer holds its capability (<code>useCan</code>). Hiding is a courtesy; the server checks each request again. Switch "Viewing as" to Tom to see the page disappear.</div>
+    <div class="panel"><div class="table-wrap"><table>
+      <thead><tr><th>Group</th><th class="num">Members</th><th class="num">Capabilities</th></tr></thead>
+      <tbody>${db.groups.map((g) => {
+        return `<tr class="link-row" data-href="#group-${g.id}" tabindex="0"><td><div class="cell-title">${esc(g.name)}</div><div class="cell-sub">${esc(g.description || "")}</div></td>
+          <td class="num">${g.members.length}</td><td class="num">${g.caps.length}</td></tr>`;
+      }).join("")}</tbody></table></div></div>`;
+}
+
+function groupDetail(gid) {
+  const g = groupById(gid);
+  if (!g) return `<div class="crumb"><a href="#groups">Groups</a></div>${refusalHtml(new ApiError(404, `group '${gid}' not found`))}
+    <div class="note">A 404 says only "not found". It also covers another tenant's group, and the UI must not hint that something exists.</div>`;
+  const caps = g.caps.map(capByKey);
+  const rs = restrictionsOf("group", g.id);
+  return `<div><div class="crumb"><a href="#groups">Groups</a> / ${esc(g.name)}</div>
+    <div class="page-head"><div><h1>${esc(g.name)}</h1><p class="sub">${esc(g.description || "No description")}</p></div>
+    <div class="chips">${can("authz_group:update") ? `<button class="btn" type="button" id="edit-group">Rename</button>` : ""}
+    ${can("authz_group:delete") ? `<button class="btn danger" type="button" id="delete-group">Delete group</button>` : ""}</div></div></div>
+    <div id="page-alert"></div>
+
+    <section class="panel" aria-labelledby="caps-h"><div class="panel-head"><h2 id="caps-h">Capabilities</h2>
+      ${can("authz_grant:add") ? `<button class="btn" type="button" id="grant">Grant capability</button>` : ""}</div>
+      ${caps.length ? `<div class="table-wrap"><table><tbody>${caps.map((c) => `<tr><td>${can("authz_capability:read") ? `<a href="${capHref(c.key)}" class="cap-link">${capKeyHtml(c.key)}</a>` : capKeyHtml(c.key)} ${c.retired ? `<span class="badge retired">retired</span>` : ""}<div class="cell-sub">${esc(c.description)}</div></td>
+        <td>${riskBadge(c.risk)}</td><td class="actions">${can("authz_grant:remove") ? `<button class="btn ghost" type="button" data-revoke="${esc(c.key)}">Revoke</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">This group grants nothing yet. Members get no access from it until you grant a capability.</p>`}
+      ${caps.some((c) => c.retired) ? `<div class="panel-body"><div class="note">A retired capability no longer exists in code but its grant survives as visible stale configuration. Show it so an admin can clean it up; never offer it in the grant picker.</div></div>` : ""}
+    </section>
+
+    <section class="panel" aria-labelledby="mem-h"><div class="panel-head"><h2 id="mem-h">Members</h2>
+      ${can("authz_member:add") ? `<button class="btn" type="button" id="add-member">Add member</button>` : ""}</div>
+      ${g.members.length ? `<div class="table-wrap"><table><tbody>${g.members.map(principalById).map((p) => `<tr><td>${personLabel(p)}</td>
+        <td class="actions">${can("authz_principal:read") ? `<a class="btn ghost" href="#person-${p.id}">View</a>` : ""}${can("authz_member:remove") ? `<button class="btn ghost" type="button" data-remove="${p.id}">Remove</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">No members.</p>`}
+    </section>
+
+    <section class="panel" aria-labelledby="res-h"><div class="panel-head"><div><h2 id="res-h">Restrictions</h2><p class="hint">What members of this group do not see, even with the capability.</p></div>
+      ${can("authz_restriction:create") ? `<button class="btn" type="button" id="add-restr">Add restriction</button>` : ""}</div>
+      ${restrictionList(rs)}
+    </section>
+    <div class="note">Try: grant <code>payroll:run</code> (Priya does not hold it), add a member to payroll-runners, or lift the employee restriction on hr-staff. Each refusal shows the server's reason word for word.</div>`;
+}
+
+function restrictionList(rs) {
+  if (!rs.length) return `<p class="empty">No restrictions. Members see every column and row the capabilities allow.</p>`;
+  return rs.map((r) => `<div class="restr"><div class="restr-top"><span class="chip">${esc(r.resource)}</span>
+      ${can("authz_restriction:delete") ? `<button class="btn ghost" type="button" data-lift="${r.id}">Lift</button>` : ""}</div>
+      ${r.cols.length ? `<div class="restr-line"><span class="k">Hides columns</span><span class="chips">${r.cols.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</span></div>` : ""}
+      ${r.pred ? `<div class="restr-line"><span class="k">Only rows where</span><span class="plain">${predText(r.pred)}</span></div>` : ""}
+    </div>`).join("");
+}
+
+function peopleList(q = "") {
+  return `<div class="page-head"><div><h1>People</h1><p class="sub">Everyone in your organization who can sign in, and the assistants acting for them.</p></div></div>
+    <div class="field" style="max-width:360px"><span>Search by email</span><input class="input" id="people-q" type="search" placeholder="Start of an email address" value="${esc(q)}" autocomplete="off"></div>
+    <div class="note">Backed by <code>GET /api/admin/principals?q=</code>: prefix match, at most 50 results. An agent has no email of its own and is shown with its owner's.</div>
+    <div class="panel" id="people-table">${peopleTable(q)}</div>`;
+}
+function peopleTable(q) {
+  const rows = db.principals.filter((p) => personEmail(p).toLowerCase().startsWith(q.trim().toLowerCase()));
+  if (!rows.length) return `<p class="empty">Nobody's email starts with “${esc(q)}”.</p>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Person</th><th>Groups</th></tr></thead><tbody>${rows.map((p) => {
+    const gs = db.groups.filter((g) => g.members.includes(p.id));
+    return `<tr class="link-row" data-href="#person-${p.id}" tabindex="0"><td>${personLabel(p)}</td><td><span class="chips">${gs.map((g) => `<span class="chip">${esc(g.name)}</span>`).join("") || `<span class="cell-sub">No groups</span>`}</span></td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+
+function personDetail(pid) {
+  const p = principalById(pid);
+  if (!p) return refusalHtml(new ApiError(404, `principal '${pid}' not found`));
+  const gs = db.groups.filter((g) => g.members.includes(p.id));
+  const label = p.kind === "agent" ? `${principalById(p.owner).email.split("@")[0]}'s assistant` : p.email;
+  return `<div><div class="crumb"><a href="#people">People</a> / ${esc(label)}</div>
+    <div class="page-head"><div><h1>${esc(label)}</h1><p class="sub">${p.kind === "agent" ? `An assistant with exactly the access of ${esc(principalById(p.owner).email)}.` : "Person"}</p></div></div></div>
+    <div id="page-alert"></div>
+    <section class="panel" aria-labelledby="pg-h"><div class="panel-head"><h2 id="pg-h">Groups</h2><span class="hint">Change membership on the group's page.</span></div>
+      ${gs.length ? `<div class="table-wrap"><table><tbody>${gs.map((g) => `<tr class="link-row" data-href="#group-${g.id}" tabindex="0"><td><span class="cell-title">${esc(g.name)}</span><div class="cell-sub">${esc(g.description || "")}</div></td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">Not in any group, so no access.</p>`}
+    </section>
+    <section class="panel" aria-labelledby="pr-h"><div class="panel-head"><div><h2 id="pr-h">Personal restrictions</h2><p class="hint">Narrow this person's access beyond what their groups allow. These can only tighten.</p></div>
+      ${can("authz_restriction:create") ? `<button class="btn" type="button" id="add-restr">Add restriction</button>` : ""}</div>
+      ${restrictionList(restrictionsOf("principal", p.id))}
+    </section>
+    <div class="note">Nobody lifts a restriction they are under. Priya is restricted on <code>employee</code>, so lifting anyone's personal <code>employee</code> restriction (Tom's, say) is refused. Lena's <code>payroll</code> restriction can be lifted.</div>`;
+}
+
+function myAccess() {
+  const e = server.entitlements();
+  const byRes = {};
+  for (const k of e.capabilities) (byRes[resourceOf(k)] ||= []).push(k.split(":")[1]);
+  const resources = [...new Set([...Object.keys(byRes), ...Object.keys(e.denied_columns), ...Object.keys(e.row_filters)])]
+    .filter((r) => !r.startsWith("authz_")).sort();
+  const adminActs = Object.keys(byRes).filter((r) => r.startsWith("authz_"));
+  const groups = db.groups.filter((g) => g.members.includes(viewer));
+  return `<div class="page-head"><div><h1>My access</h1><p class="sub">What you can do in Halden Assistant, and what is hidden from you. Ask an administrator if something you need is missing.</p></div></div>
+    <div class="note">Everyone who is signed in sees this page; no capability is needed. It reads <code>GET /api/me/entitlements</code> and turns it into sentences. Group names are shown here only for the mock; the real endpoint returns capabilities, hidden columns and row filters.</div>
+    <section class="panel" aria-labelledby="ma-h"><div class="panel-head"><h2 id="ma-h">By area</h2><span class="hint">From ${groups.length ? groups.map((g) => esc(g.name)).join(", ") : "no groups"}</span></div>
+    ${resources.length ? `<div class="access-list">${resources.map((r) => `<div class="access-res"><span class="name">${esc(r)}</span><ul>
+      ${byRes[r] ? `<li>You can ${byRes[r].join(", ")}.</li>` : `<li>No actions.</li>`}
+      ${e.denied_columns[r] ? `<li>Hidden from you: ${e.denied_columns[r].map((c) => `<code>${esc(c)}</code>`).join(", ")}.</li>` : ""}
+      ${e.row_filters[r] ? `<li>You only see records where ${filterText(e.row_filters[r])}.</li>` : ""}
+    </ul></div>`).join("")}</div>` : `<p class="empty">You have no access to any records yet.</p>`}</section>
+    ${adminActs.length ? `<section class="panel"><div class="panel-head"><h2>Administration</h2></div><div class="panel-body">You can administer access: ${adminActs.map((r) => r.replace("authz_", "")).join(", ")}.</div></section>` : ""}`;
+}
+
+// ── capability detail ───────────────────────────────────────────────
+
+const RISK_MEANING = {
+  read: "Reads data. Changes nothing.",
+  write: "Changes data, in a way that can be changed back.",
+  irreversible: "Makes a change that cannot be undone.",
+  external: "Reaches outside the system: sends email, moves money or calls another service.",
+};
+const capHref = (key) => `#cap-${key.replace(":", ".")}`;
+
+// The proposed GET /api/admin/capabilities/{key} response (Major Task 1b).
+function capabilityResponse(c) {
+  const [resource, action] = c.key.split(":");
+  return {
+    key: c.key, resource, action, kind: c.kind, module: c.module, function: c.function,
+    risk_class: c.risk, description: c.description, retired_at: c.retired_at,
+    declaration: c.retired ? null : { entity: c.entity, entity_from_result: c.entity_from_result, audit_fields: c.audit_fields },
+    events: ["failed", "succeeded"].map((o) => ({ key: `${resource}.${action}.${o}`, description: `${c.description} — ${o}`, retired: c.retired })),
+    granted_by: db.groups.filter((g) => g.caps.includes(c.key)).map((g) => ({
+      id: g.id, name: g.name, members: g.members.length,
+      restrictions: restrictionsOf("group", g.id).filter((r) => r.resource === resource)
+        .map((r) => ({ id: r.id, denied_columns: r.cols, row_predicate: r.pred })),
+    })),
+    same_resource: db.capabilities.filter((o) => o.key !== c.key && resourceOf(o.key) === resource).map((o) => ({ key: o.key, risk_class: o.risk, retired: o.retired })),
+  };
+}
+
+// What `make register-functions` writes for this capability, keys sorted as the script renders them.
+function registryEntry(c) {
+  return { audit_fields: c.audit_fields, description: c.description, entity: c.entity, entity_from_result: c.entity_from_result,
+           function: c.function, key: c.key, kind: c.kind, module: c.module, risk_class: c.risk };
+}
+
+function restrictionSummary(rs) {
+  if (!rs.length) return `<span class="cell-sub">Nothing hidden</span>`;
+  return rs.map((r) => [
+    r.denied_columns.length ? `columns ${r.denied_columns.map((x) => `<code>${esc(x)}</code>`).join(", ")}` : "",
+    r.row_predicate ? `rows other than where ${predText(r.row_predicate)}` : "",
+  ].filter(Boolean).join("; ")).join("<br>");
+}
+
+function capabilityDetail(key) {
+  const c = capByKey(key);
+  if (!c) return `<div class="crumb"><a href="#capabilities">Capabilities</a></div>${refusalHtml(new ApiError(404, `capability '${key}' not found`))}`;
+  const res = capabilityResponse(c);
+  const [resource, action] = c.key.split(":");
+  const held = server.entitlements().capabilities.includes(c.key);
+  const actsOn = c.entity ? `One existing record, identified by the <code>${esc(c.entity)}</code> argument.`
+    : c.entity_from_result ? `A record it creates. Its id is the <code>${esc(c.entity_from_result)}</code> field of the result.`
+    : "No single record: a list, a report or a catalog.";
+  const audit = c.audit_fields.length
+    ? `<span class="chips">${c.audit_fields.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</span><span class="cell-sub">from the result, besides who, when and the outcome</span>`
+    : `<span>Who, when and the outcome only. No fields from the result.</span>`;
+  const unknown = `<span class="cell-sub">Unknown: the declaration went with the code.</span>`;
+
+  return `<div><div class="crumb"><a href="#capabilities">Capabilities</a> / ${esc(c.key)}</div>
+    <div class="page-head"><div><h1 class="cap-title">${capKeyHtml(c.key)}</h1><p class="sub">${esc(c.description)}</p></div>
+      <div class="chips">${kindBadge(c.kind === "tool" ? "special" : "service")}${riskBadge(c.risk)}${c.retired ? `<span class="badge retired">retired ${esc(c.retired_at)}</span>` : ""}</div></div></div>
+
+    ${c.retired ? `<div class="retired-banner"><strong>No longer in the code</strong><span>Removed on ${esc(c.retired_at)}. Its database row stays so that groups still granting it show up as stale configuration. Revoke it from them; it cannot be granted again.</span></div>` : ""}
+
+    <section class="panel" aria-labelledby="cd-h"><div class="panel-head"><h2 id="cd-h">What it does</h2>
+      <span class="hint">${held ? "You hold this" : "You do not hold this, so you cannot grant it"}</span></div>
+      <div class="facts">
+        <div class="fact"><span class="k">Risk</span><span>${riskBadge(c.risk)} ${RISK_MEANING[c.risk]}</span></div>
+        <div class="fact"><span class="k">Used by</span><span>${c.kind === "tool" ? "Assistants only, as a tool." : toolFor(c.key) ? `People through the app, and assistants through <code>${esc(toolFor(c.key).name)}</code>.` : "People, through the app."}</span></div>
+        <div class="fact"><span class="k">Acts on</span><span>${c.retired ? unknown : actsOn}</span></div>
+        <div class="fact"><span class="k">Audit log keeps</span><span>${c.retired ? unknown : audit}</span></div>
+      </div>
+    </section>
+    <div class="note">"You hold this" helps the admin predict a refusal. It is read from entitlements, never used to block the request: the server decides.</div>
+
+    ${assistantToolSection(c)}
+
+    <section class="panel" aria-labelledby="cg-h"><div class="panel-head"><div><h2 id="cg-h">Granted by</h2><p class="hint">Members of these groups can ${esc(action)} ${esc(resource)}, within each group's restrictions.</p></div></div>
+      ${res.granted_by.length ? `<div class="table-wrap"><table><thead><tr><th>Group</th><th class="num">Members</th><th>On ${esc(resource)}, members do not see</th></tr></thead><tbody>${res.granted_by.map((g) => `<tr class="link-row" data-href="#group-${g.id}" tabindex="0">
+        <td class="cell-title">${esc(g.name)}</td><td class="num">${g.members}</td><td>${restrictionSummary(g.restrictions)}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">No group grants this, so nobody can use it.</p>`}
+    </section>
+
+    <section class="panel" aria-labelledby="ce-h"><div class="panel-head"><div><h2 id="ce-h">Events</h2><p class="hint">Every call publishes one, permission denials included. The audit log is one subscriber.</p></div></div>
+      <div class="table-wrap"><table><tbody>${res.events.map((e) => `<tr ${can("authz_event:read") ? `class="link-row" data-href="${eventHref(e.key)}" tabindex="0"` : ""}><td><code>${esc(e.key)}</code></td><td class="cell-sub">${e.key.endsWith("succeeded") ? "After a call that completed" : "After a call that was refused or raised an error"}</td></tr>`).join("")}</tbody></table></div>
+    </section>
+
+    ${res.same_resource.length ? `<section class="panel" aria-labelledby="cs-h"><div class="panel-head"><h2 id="cs-h">Also on ${esc(resource)}</h2></div>
+      <div class="panel-body chips">${res.same_resource.map((o) => `<a class="chip cap-link" href="${capHref(o.key)}">${esc(o.key)}</a>`).join("")}</div></section>` : ""}
+
+    <section class="panel" aria-labelledby="cc-h"><div class="panel-head"><div><h2 id="cc-h">Registry entry</h2><p class="hint">Generated from the code by <code>make register-functions</code> and loaded into the database at startup.</p></div></div>
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">
+        <div class="field"><span class="row-between">Entry in backend/agent/authz/registry.json${c.retired ? "" : `<button class="btn" type="button" id="copy-json">Copy</button>`}</span>
+          ${c.retired ? `<p class="cell-sub">Not in the file any more. That is what retired it.</p>` : `<pre class="code-block" id="registry-json">${esc(JSON.stringify(registryEntry(c), null, 2))}</pre>`}</div>
+        <div class="note"><code>entity</code>, <code>entity_from_result</code> and <code>audit_fields</code> are in the registry since Major Task 1b. What the audit log keeps is a privacy decision, so it should show up in a review diff.</div>
+      </div>
+    </section>
+
+    <details class="panel api-details"><summary>API response: <code>GET /api/admin/capabilities/${esc(c.key)}</code></summary>
+      <pre class="code-block">${esc(JSON.stringify(res, null, 2))}</pre>
+      <div class="note">The real response shape (built in Major Task 1b), needing <code>authz_capability:read</code>. Groups are limited to the caller's tenant; an unknown key is a 404.</div>
+    </details>`;
+}
+
+// ── tools and events ────────────────────────────────────────────────
+
+const SDK = "hippodb-agent-sdk 1.3.0";
+const P = (name, type, required, description) => ({ name, type, required, description });
+// Mirrors GET /api/admin/tools. Memory tools are the SDK's real ones (descriptions shortened).
+const TOOL_CATALOG = [
+  { name: "memory_remember", source: SDK, always_on: true, description: "Store a concept in long-term memory, with facts, a timeline and the clusters it belongs to. Search with memory_think first so you reuse an existing label.",
+    parameters: [P("label", "string", true, "Concept name; use stable, reusable labels."), P("type", "string", false, "Semantic type, e.g. PERSON, FINANCE, TASK."), P("description", "string", false, "Brief description."), P("tags", "array", false, "Tags for categorization."), P("aliases", "array", false, "Alternative names: translations, abbreviations."), P("facts", "array", false, "Key-value facts; old values are archived."), P("timeline", "array", false, "Dated events."), P("clusters", "array", false, "Which brain clusters it belongs to, with weights.")] },
+  { name: "memory_think", source: SDK, always_on: true, description: "Spread activation from a topic to recall related concepts, rules and tools.",
+    parameters: [P("about", "string", true, "What to think about."), P("clusters", "array", false, "Limit to these clusters."), P("steps", "integer", false, "How far activation spreads."), P("max_results", "integer", false, "Cap on concepts returned.")] },
+  { name: "memory_list_concepts", source: SDK, always_on: true, description: "List stored concepts by type, tag or label.",
+    parameters: [P("types", "array", false, "Concept types."), P("tags", "array", false, "Tags to match."), P("label_like", "string", false, "Label pattern."), P("limit", "integer", false, "Page size.")] },
+  { name: "memory_learn_rule", source: SDK, always_on: true, description: "Capture a rule the user states, so it is recalled before the matching action next time.",
+    parameters: [P("label", "string", true, "Rule name."), P("when", "string", true, "When it applies."), P("then", "string", true, "What to do."), P("enforcement", "string", false, "soft or hard."), P("tools", "array", false, "Tools it governs.")] },
+  { name: "memory_forget_rule", source: SDK, always_on: true, description: "Remove a learned rule.", parameters: [P("label", "string", true, "Rule name.")] },
+  { name: "memory_list_conflicts", source: SDK, always_on: true, description: "List concepts the identity check could not merge on its own.", parameters: [P("limit", "integer", false, "Page size.")] },
+  { name: "memory_resolve_conflict", source: SDK, always_on: true, description: "Resolve an identity conflict with the user's choice.",
+    parameters: [P("conflict_id", "string", true, "Which conflict."), P("choice", "string", true, "merge or keep_separate."), P("reason", "string", false, "Why.")] },
+  { name: "memory_dreams", source: SDK, always_on: false, description: "Show patterns consolidated while the agent was idle.", parameters: [P("limit", "integer", false, "How many.")] },
+  { name: "memory_promote_rule", source: SDK, always_on: false, description: "Propose turning a soft rule into a hard rule that blocks the action.", parameters: [P("label", "string", true, "Rule name.")] },
+  { name: "memory_approve_rule", source: SDK, always_on: false, description: "Approve a proposed hard rule.", parameters: [P("label", "string", true, "Rule name.")] },
+  { name: "discover_more_tools", source: SDK, always_on: true, description: "Ask for more tools when the ones offered do not fit the task.", parameters: [P("need", "string", true, "What you are trying to do.")] },
+  { name: "memory_anchor", source: "project", always_on: true, description: "Wire a just-stored instance concept to its domain seed, so memory_think can reach it from generic queries.",
+    parameters: [P("source_label", "string", true, "The concept just stored."), P("target_label", "string", true, "The seed concept, exactly as listed."), P("edge_type", "string", false, "Default IS_A."), P("weight", "number", false, "Default 0.8.")] },
+  { name: "employee_lookup", source: "project", always_on: false, description: "Find employees by name or department.", capability: "employee:list", parameters: [],
+    surfaced_by: [{ concept: "staff directory", weight: 0.85 }, { concept: "team members", weight: 0.7 }] },
+  { name: "payroll_run", source: "project", always_on: false, description: "Run payroll for a closed period.", capability: "payroll:run", parameters: [],
+    surfaced_by: [{ concept: "month end", weight: 0.85 }] },
+  { name: "invoice_send", source: "project", always_on: false, description: "Email an approved invoice to its supplier.", capability: "invoice:send", parameters: [],
+    surfaced_by: [{ concept: "supplier payment", weight: 0.7 }] },
+  { name: "payslip_pdf_read", source: "project", always_on: false, description: "Read the figures from an uploaded payslip PDF.", capability: "payslip:read_pdf", parameters: [],
+    surfaced_by: [{ concept: "payslip", weight: 0.7 }] },
+].map((t) => ({ capability: null, surfaced_by: [], ...t }));
+const toolHref = (name) => `#tool-${name}`;
+const sourceBadge = (t) => t.source === "project" ? `<span class="badge risk-write">this agent</span>` : `<span class="badge risk-read">HippoDb memory</span>`;
+const loadBadge = (t) => t.always_on ? `<span class="badge agent">always on</span>` : `<span class="badge retired">on demand</span>`;
+
+function toolsList() {
+  const groups = [["HippoDb memory", (t) => t.source !== "project", "Every agent has these. They come from the SDK."],
+                  ["This agent's tools", (t) => t.source === "project", "Written for this agent. Tools backed by a capability are the agent's only when that capability is."]];
+  return `<div class="page-head"><div><h1>Tools</h1><p class="sub">What the assistant can call. People do not use tools; agents do.</p></div></div>
+    <div class="note">Read live from the code (<code>GET /api/admin/tools</code>). Nothing here grants anything. When agents arrive, a Buddy gets a tool when its owner delegates the capability behind it.</div>
+    ${groups.map(([title, pick, hint]) => {
+      const rows = TOOL_CATALOG.filter(pick);
+      return `<section class="panel"><div class="panel-head"><div><h2>${title}</h2><p class="hint">${hint}</p></div><span class="hint">${rows.length}</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Tool</th><th>Loaded</th><th>Needs</th></tr></thead><tbody>${rows.map((t) => `<tr class="link-row" data-href="${toolHref(t.name)}" tabindex="0">
+          <td><span class="cap-key">${esc(t.name)}</span><div class="cell-sub">${esc(t.description)}</div></td><td>${loadBadge(t)}</td>
+          <td>${t.capability ? capKeyHtml(t.capability) : `<span class="cell-sub">—</span>`}</td></tr>`).join("")}</tbody></table></div></section>`;
+    }).join("")}`;
+}
+
+function toolDetail(name) {
+  const t = TOOL_CATALOG.find((x) => x.name === name);
+  if (t && t.capability) { location.replace(capHref(t.capability)); return ""; }
+  if (!t) return `<div class="crumb"><a href="#capabilities">Capabilities</a></div>${refusalHtml(new ApiError(404, `tool '${name}' not found`))}`;
+  const cap = t.capability && capByKey(t.capability);
+  const who = t.source !== "project" ? "Every agent. Memory tools are part of how HippoDb works."
+    : t.capability ? `A Buddy whose owner delegated <a class="cap-link" href="${capHref(t.capability)}">${capKeyHtml(t.capability)}</a>.`
+    : "Every agent built with it. It touches no record, so there is no capability behind it.";
+  return `<div><div class="crumb"><a href="#capabilities">Capabilities</a> / ${esc(t.name)}</div>
+    <div class="page-head"><div><h1 class="cap-title"><span class="cap-key">${esc(t.name)}</span></h1><p class="sub">${esc(t.source)}</p></div>
+      <div class="chips">${kindBadge("memory")}${loadBadge(t)}</div></div></div>
+
+    <section class="panel" aria-labelledby="td-h"><div class="panel-head"><h2 id="td-h">What the assistant is told</h2></div>
+      <div class="panel-body"><p>${esc(t.description)}</p></div>
+      ${t.parameters.length ? `<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody>${t.parameters.map((p) =>
+        `<tr><td><code>${esc(p.name)}</code>${p.required ? ` <span class="badge risk-irreversible">required</span>` : ""}</td><td class="cell-sub">${esc(p.type)}</td><td>${esc(p.description)}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">Takes no parameters, or declares none.</p>`}
+    </section>
+
+    <section class="panel" aria-labelledby="tl-h"><div class="panel-head"><h2 id="tl-h">When it is offered</h2></div>
+      <div class="facts">
+        <div class="fact"><span class="k">Loaded</span><span>${t.always_on ? "On every turn. Its description is always in front of the model." : "Only when the conversation calls for it, or when the model asks with discover_more_tools."}</span></div>
+        <div class="fact"><span class="k">Surfaced by</span><span>${t.surfaced_by.length ? t.surfaced_by.map((b) => `<span class="chip">${esc(b.concept)} · ${b.weight}</span>`).join("") : `<span class="cell-sub">No seed concept links to it.</span>`}</span></div>
+        <div class="fact"><span class="k">Available to</span><span>${who}</span></div>
+      </div>
+    </section>
+    <div class="note">"Surfaced by" lists the concept→tool bridges declared in <code>agent/seed/bridges.py</code>. Links the agent learns while running live in each user's memory and are not shown.</div>
+
+    <section class="panel"><div class="panel-head"><div><h2>Allocated to agents</h2><p class="hint">Arrives with agent principals.</p></div></div>
+      <p class="empty">No agents yet. Each owner will choose what their Buddy may do on their My access page; this page will then show which Buddies have this tool.</p></section>`;
+}
+
+// Events: derived from the capability catalog, two per capability — mirrors GET /api/admin/events/{key}.
+const OUTCOME_TEXT = { succeeded: "After a call that completed", failed: "After a call that was refused or raised an error" };
+const eventHref = (key) => `#event-${key}`;
+function allEvents() {
+  return db.capabilities.flatMap((c) => ["failed", "succeeded"].map((o) => {
+    const [res, act] = c.key.split(":");
+    return { key: `${res}.${act}.${o}`, outcome: o, source: c, retired: c.retired, description: `${c.description} — ${o}` };
+  }));
+}
+
+function eventsList(q = "", showRetired = false) {
+  return `<div class="page-head"><div><h1>Events</h1><p class="sub">Every capability call publishes one, whether it succeeded or failed. The audit log is one subscriber.</p></div></div>
+    <div class="chips" style="align-items:center;gap:16px"><input class="input" id="ev-q" type="search" placeholder="Filter, e.g. payroll" value="${esc(q)}" style="max-width:280px" aria-label="Filter events">
+      <label><input type="checkbox" id="ev-retired" ${showRetired ? "checked" : ""}> Show retired</label></div>
+    <div class="panel" id="ev-table">${eventTable(q, showRetired)}</div>`;
+}
+function eventTable(q, showRetired) {
+  const caps = db.capabilities.filter((c) => (showRetired || !c.retired) && c.key.includes(q.trim().toLowerCase()));
+  if (!caps.length) return `<p class="empty">No event matches “${esc(q)}”.</p>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Published by</th><th>Events</th></tr></thead><tbody>${caps.map((c) => {
+    const [res, act] = c.key.split(":");
+    return `<tr><td>${capKeyHtml(c.key)} ${c.retired ? `<span class="badge retired">retired</span>` : ""}</td>
+      <td><span class="chips">${["succeeded", "failed"].map((o) => `<a class="chip cap-link" href="${eventHref(`${res}.${act}.${o}`)}">${o}</a>`).join("")}</span></td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+
+function eventResponse(e) {
+  const [resource, action] = e.source.key.split(":");
+  const c = capabilityResponse(e.source);
+  return {
+    key: e.key, resource, action, outcome: e.outcome, description: e.description, retired: e.retired,
+    source: { key: e.source.key, kind: e.source.kind, risk_class: e.source.risk, retired: e.source.retired },
+    declaration: c.declaration, subscribable_by: c.granted_by,
+    paired: [`${resource}.${action}.${e.outcome === "succeeded" ? "failed" : "succeeded"}`],
+  };
+}
+
+function eventDetail(key) {
+  const e = allEvents().find((x) => x.key === key);
+  if (!e) return `<div class="crumb"><a href="#events">Events</a></div>${refusalHtml(new ApiError(404, `event '${key}' not found`))}`;
+  const res = eventResponse(e);
+  const d = res.declaration;
+  const carries = e.outcome === "failed" ? "Who called, what they asked for, and why it failed. No result."
+    : "The result the caller got, already narrowed to what they may see.";
+  const record = !d ? `<span class="cell-sub">Unknown: the declaration went with the code.</span>`
+    : d.entity ? `The record named by the <code>${esc(d.entity)}</code> argument.`
+    : d.entity_from_result ? `The record created; its id is the <code>${esc(d.entity_from_result)}</code> field of the result.`
+    : "No single record.";
+  const audit = !d ? `<span class="cell-sub">Unknown</span>`
+    : d.audit_fields.length && e.outcome === "succeeded" ? `<span class="chips">${d.audit_fields.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</span><span class="cell-sub">from the body, besides who, when and the outcome</span>`
+    : "Who, when and the outcome only.";
+  return `<div><div class="crumb"><a href="#events">Events</a> / ${esc(e.key)}</div>
+    <div class="page-head"><div><h1 class="cap-title"><span class="cap-key">${esc(e.key)}</span></h1><p class="sub">${OUTCOME_TEXT[e.outcome]} to <a class="cap-link" href="${capHref(e.source.key)}">${capKeyHtml(e.source.key)}</a>.</p></div>
+      <div class="chips"><span class="badge ${e.outcome === "failed" ? "risk-irreversible" : "risk-read"}">${e.outcome}</span>${e.retired ? `<span class="badge retired">retired</span>` : ""}</div></div></div>
+
+    <section class="panel" aria-labelledby="eb-h"><div class="panel-head"><h2 id="eb-h">What it carries</h2></div>
+      <div class="facts">
+        <div class="fact"><span class="k">Body</span><span>${carries}</span></div>
+        <div class="fact"><span class="k">About record</span><span>${record}</span></div>
+        <div class="fact"><span class="k">Audit log keeps</span><span>${audit}</span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="es-h"><div class="panel-head"><div><h2 id="es-h">Who may subscribe</h2><p class="hint">Anyone holding ${capKeyHtml(e.source.key)}. Each subscriber's copy is cut down to what they may see, at the moment it is delivered.</p></div></div>
+      ${res.subscribable_by.length ? `<div class="table-wrap"><table><thead><tr><th>Group</th><th class="num">Members</th><th>Removed from their copy</th></tr></thead><tbody>${res.subscribable_by.map((g) => `<tr class="link-row" data-href="#group-${g.id}" tabindex="0">
+        <td class="cell-title">${esc(g.name)}</td><td class="num">${g.members}</td><td>${restrictionSummary(g.restrictions)}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">No group holds ${esc(e.source.key)}, so nobody may subscribe.</p>`}
+    </section>
+    <div class="note">Subscriptions are declared in code and live in each running process, so this page shows who <b>may</b> subscribe, not who does. Today the only subscriber is the audit log.</div>
+
+    <section class="panel"><div class="panel-head"><h2>The other outcome</h2></div>
+      <div class="panel-body chips">${res.paired.map((k) => `<a class="chip cap-link" href="${eventHref(k)}">${esc(k)}</a>`).join("")}</div></section>
+
+    <details class="panel api-details"><summary>API response: <code>GET /api/admin/events/${esc(e.key)}</code></summary>
+      <pre class="code-block">${esc(JSON.stringify(res, null, 2))}</pre>
+    </details>`;
+}
+
+// ── unified catalog: capabilities + memory tools ────────────────────
+// Joins GET /api/admin/capabilities with GET /api/admin/tools on the client.
+// Rule: every tool except the memory tools is backed by a capability.
+
+const isMemoryTool = (t) => t.source !== "project" || t.name === "memory_anchor";
+const toolFor = (key) => TOOL_CATALOG.find((t) => t.capability === key);
+const KINDS = {
+  service: { label: "Service", cls: "kind-service", hint: "Business logic. People reach it through the app; an assistant through a tool that wraps it." },
+  special: { label: "Special tool", cls: "kind-special", hint: "Only an assistant calls it: documents, OS functions, outside systems." },
+  memory: { label: "Memory tool", cls: "kind-memory", hint: "Part of how HippoDb works. Every assistant has it; nothing to grant." },
+};
+
+function catalogRows() {
+  const caps = db.capabilities.map((c) => {
+    const tool = toolFor(c.key);
+    const kind = c.kind === "tool" ? "special" : "service";
+    const usedBy = kind === "special" ? "Assistants" : tool ? "People and assistants" : "People";
+    return { id: c.key, href: capHref(c.key), kind, usedBy, tool, cap: c, retired: c.retired,
+             title: capKeyHtml(c.key), description: c.description, search: `${c.key} ${tool ? tool.name : ""}` };
+  });
+  const mem = TOOL_CATALOG.filter(isMemoryTool).map((t) => ({
+    id: t.name, href: toolHref(t.name), kind: "memory", usedBy: "Every assistant", tool: t, cap: null, retired: false,
+    title: `<span class="cap-key">${esc(t.name)}</span>`, description: t.description, search: t.name,
+  }));
+  return [...caps, ...mem];
+}
+const kindBadge = (k) => `<span class="badge ${KINDS[k].cls}">${KINDS[k].label}</span>`;
+
+function capabilityCatalog(q = "", showRetired = false, kind = "all") {
+  const counts = Object.fromEntries(Object.keys(KINDS).map((k) => [k, catalogRows().filter((r) => r.kind === k && !r.retired).length]));
+  return `<div class="page-head"><div><h1>Capabilities</h1><p class="sub">Everything people and assistants can do in Halden Assistant, and the memory tools every assistant has.</p></div></div>
+    <div class="kind-filter" role="group" aria-label="Kind">${[["all", "All"], ...Object.entries(KINDS).map(([k, v]) => [k, `${v.label}s`])].map(([k, label]) =>
+      `<button type="button" class="seg ${kind === k ? "on" : ""}" data-kind="${k}" aria-pressed="${kind === k}">${label}${k !== "all" ? ` <span class="count">${counts[k]}</span>` : ""}</button>`).join("")}</div>
+    <div class="chips" style="align-items:center;gap:16px"><input class="input" id="cap-q" type="search" placeholder="Filter, e.g. payroll" value="${esc(q)}" style="max-width:280px" aria-label="Filter">
+      <label><input type="checkbox" id="cap-retired" ${showRetired ? "checked" : ""}> Show retired</label></div>
+    <div class="note">One list. Every tool except the memory tools is backed by a capability, so this is the whole of what anyone can do. <b>Used by</b> follows from the kind and from whether a tool wraps the capability. Memory tools have no risk class and are never granted.</div>
+    <div class="panel" id="cap-table">${capTable(q, showRetired, kind)}</div>`;
+}
+
+function capTable(q, showRetired, kind = "all") {
+  const needle = q.trim().toLowerCase();
+  const rows = catalogRows().filter((r) => (showRetired || !r.retired) && (kind === "all" || r.kind === kind) && r.search.includes(needle));
+  if (!rows.length) return `<p class="empty">Nothing matches “${esc(q)}”.</p>`;
+  const linkable = (r) => r.kind === "memory" || can("authz_capability:read");
+  return `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Kind</th><th>Used by</th><th>Risk</th><th class="num">Groups</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr ${linkable(r) ? `class="link-row" data-href="${r.href}" tabindex="0"` : ""}><td>${r.title} ${r.retired ? `<span class="badge retired">retired</span>` : ""}
+        ${r.tool && r.kind !== "memory" ? `<div class="cell-sub">Assistant tool: <code>${esc(r.tool.name)}</code></div>` : ""}<div class="cell-sub">${esc(r.description)}</div></td>
+      <td>${kindBadge(r.kind)}</td><td class="cell-sub">${r.usedBy}</td>
+      <td>${r.cap ? riskBadge(r.cap.risk) : `<span class="cell-sub">—</span>`}</td>
+      <td class="num">${r.cap ? db.groups.filter((g) => g.caps.includes(r.cap.key)).length : `<span class="cell-sub">—</span>`}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+// The assistant-tool section shown on a capability that a tool wraps or is.
+function assistantToolSection(c) {
+  const t = toolFor(c.key);
+  if (!t) return c.kind === "tool" ? "" : `<section class="panel"><div class="panel-head"><div><h2>Assistant tool</h2><p class="hint">None. Only people reach this, through the app.</p></div></div></section>`;
+  return `<section class="panel" aria-labelledby="at-h"><div class="panel-head"><div><h2 id="at-h">Assistant tool <code>${esc(t.name)}</code></h2>
+      <p class="hint">${c.kind === "tool" ? "This capability exists for assistants only." : "How an assistant reaches this capability."} A Buddy has it when its owner delegates <span class="cap-key">${esc(c.key)}</span>.</p></div>${loadBadge(t)}</div>
+    <div class="panel-body"><p>${esc(t.description)}</p></div>
+    <div class="facts"><div class="fact"><span class="k">Surfaced by</span><span>${t.surfaced_by.length ? t.surfaced_by.map((b) => `<span class="chip">${esc(b.concept)} · ${b.weight}</span>`).join("") : `<span class="cell-sub">No seed concept links to it.</span>`}</span></div></div>
+  </section>`;
+}
+
+// ── dialogs ─────────────────────────────────────────────────────────
+
+function openDialog(html, onOpen) {
+  const d = $("#dlg"); d.innerHTML = html; d.showModal(); onOpen && onOpen(d);
+  d.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => d.close()));
+}
+
+function groupDialog(g) {
+  let created;
+  openDialog(`<form method="dialog" id="gf"><div class="dlg-head"><h2>${g ? "Rename group" : "New group"}</h2><p>Name it after the role it stands for, as people in the organization would say it.</p></div>
+    <div class="dlg-body"><label class="field" for="gname"><span>Name</span><input class="input" id="gname" required value="${esc(g?.name || "")}" placeholder="e.g. payroll-runners"></label>
+    <label class="field" for="gdesc"><span>Description</span><input class="input" id="gdesc" value="${esc(g?.description || "")}" placeholder="Who belongs here, and why"></label>
+    <div id="dlg-alert" data-note="A 409 from the server is shown as is, next to the form, and the dialog stays open."></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">${g ? "Save" : "Create group"}</button></div></form>`, (d) => {
+    $("#gf", d).onsubmit = (ev) => {
+      ev.preventDefault();
+      attempt(() => (g ? server.updateGroup(g.id, $("#gname").value, $("#gdesc").value) : (created = server.createGroup($("#gname").value, $("#gdesc").value))),
+        $("#dlg-alert"), () => { d.close(); toast(g ? "Group renamed" : "Group created"); if (!g) location.hash = `group-${created.id}`; });
+    };
+  });
+}
+
+function confirmDialog({ title, body, action, run, danger }) {
+  openDialog(`<div class="dlg-head"><h2>${title}</h2></div><div class="dlg-body"><p>${body}</p><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn ${danger ? "danger" : "primary"}" type="button" id="go">${action}</button></div>`,
+    (d) => { $("#go", d).onclick = () => attempt(run, $("#dlg-alert"), () => d.close()); });
+}
+
+function grantDialog(g) {
+  const held = server.entitlements().capabilities;
+  let selected = null;
+  const list = (q) => db.capabilities.filter((c) => !c.retired && !g.caps.includes(c.key) && c.key.includes(q.toLowerCase()))
+    .map((c) => `<button type="button" class="pick ${held.includes(c.key) ? "" : "held-not"}" data-key="${esc(c.key)}" role="option" aria-selected="false">${capKeyHtml(c.key)}${riskBadge(c.risk)}<span class="desc">${esc(c.description)}</span></button>`).join("")
+    || `<p class="empty">Nothing left to grant that matches.</p>`;
+  openDialog(`<div class="dlg-head"><h2>Grant a capability to ${esc(g.name)}</h2><p>Every member gets it, subject to this group's restrictions.</p></div>
+    <div class="dlg-body"><input class="input" id="cq" type="search" placeholder="Filter, e.g. payroll" aria-label="Filter capabilities" autocomplete="off">
+    <div class="pick-list" id="cl" role="listbox" aria-label="Capabilities">${list("")}</div>
+    <div class="note">Retired capabilities are not offered. Ones the admin does not hold are marked but still offered: the client never pre-computes the reach rule, it lets the server refuse and shows why.</div>
+    <div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="go" disabled>Grant</button></div>`, (d) => {
+    const pick = () => $("#cl", d).querySelectorAll(".pick").forEach((b) => (b.onclick = () => {
+      selected = b.dataset.key; $("#cl", d).querySelectorAll(".pick").forEach((o) => o.setAttribute("aria-selected", o === b));
+      const cap = capByKey(selected); const go = $("#go", d); go.disabled = false;
+      go.textContent = cap.risk === "irreversible" || cap.risk === "external" ? `Grant ${cap.risk} capability` : "Grant";
+    }));
+    pick();
+    $("#cq", d).oninput = (ev) => { $("#cl", d).innerHTML = list(ev.target.value); selected = null; $("#go", d).disabled = true; pick(); };
+    $("#go", d).onclick = () => attempt(() => server.grant(g.id, selected), $("#dlg-alert"), () => { d.close(); toast(`Granted ${selected}`); });
+  });
+}
+
+function memberDialog(g) {
+  let selected = null;
+  const list = (q) => {
+    if (!q.trim()) return `<p class="empty">Type the start of an email address.</p>`;
+    const rows = db.principals.filter((p) => !g.members.includes(p.id) && personEmail(p).startsWith(q.trim().toLowerCase()));
+    return rows.map((p) => `<button type="button" class="pick" data-pid="${p.id}" role="option" aria-selected="false"><span>${personLabel(p)}</span><span></span></button>`).join("")
+      || `<p class="empty">Nobody else's email starts with “${esc(q)}”. They need to register before they can be added.</p>`;
+  };
+  openDialog(`<div class="dlg-head"><h2>Add a member to ${esc(g.name)}</h2><p>They get everything this group grants, as soon as you add them.</p></div>
+    <div class="dlg-body"><label class="field" for="mq"><span>Email</span><input class="input" id="mq" type="search" placeholder="e.g. lena" autocomplete="off"></label>
+    <div class="pick-list" id="ml" role="listbox" aria-label="People">${list("")}</div>
+    <div class="note">Search is debounced and goes to <code>/api/admin/principals?q=</code>; it never loads the whole organization. Nobody is ever added by pasting an id.</div>
+    <div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="go" disabled>Add member</button></div>`, (d) => {
+    const pick = () => $("#ml", d).querySelectorAll(".pick").forEach((b) => (b.onclick = () => {
+      selected = b.dataset.pid; $("#ml", d).querySelectorAll(".pick").forEach((o) => o.setAttribute("aria-selected", o === b)); $("#go", d).disabled = false;
+    }));
+    let t; $("#mq", d).oninput = (ev) => { clearTimeout(t); t = setTimeout(() => { $("#ml", d).innerHTML = list(ev.target.value); selected = null; $("#go", d).disabled = true; pick(); }, 200); };
+    $("#go", d).onclick = () => attempt(() => server.addMember(g.id, selected), $("#dlg-alert"), () => { d.close(); toast("Member added"); });
+  });
+}
+
+// One restriction = denied columns and/or ONE row condition {field, op, value} —
+// exactly what POST /api/admin/restrictions accepts. A second condition is a
+// second restriction on the same resource (all apply); "sales or support" is
+// one condition with "is one of".
+function restrictionDialog(scope, target, targetName) {
+  const st = { cols: [], cond: null };
+  const opOptions = (sel) => OPS.map(([v, w]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${w}</option>`).join("");
+  const toPredicate = () => {
+    const c = st.cond;
+    if (!c) return null;
+    const value = NULL_OPS.has(c.op) ? null : LIST_OPS.has(c.op) ? c.value.split(",").map((x) => x.trim()).filter(Boolean) : c.value.trim();
+    return { field: c.field.trim(), op: c.op, value };
+  };
+  const body = (d) => ({ scope, target_id: target, resource: $("#rres", d).value.trim(), denied_columns: st.cols, row_predicate: toPredicate() });
+  const drawPreview = (d) => {
+    const p = toPredicate();
+    $("#preview", d).innerHTML = `${st.cols.length ? `Hides ${st.cols.map((c) => `<code>${esc(c)}</code>`).join(", ")}. ` : ""}${p && p.field ? `Only rows where ${predText(p)}.` : ""}` || `<span class="cell-sub">Nothing restricted yet.</span>`;
+    $("#json", d).textContent = JSON.stringify(body(d), null, 2);
+  };
+  const draw = (d) => {
+    $("#cols", d).innerHTML = st.cols.map((c, i) => `<span class="chip">${esc(c)}<button type="button" data-uncol="${i}" aria-label="Remove ${esc(c)}">✕</button></span>`).join("");
+    const c = st.cond;
+    $("#cond", d).innerHTML = c ? `<div class="pred-row">
+        <input class="input" id="cf" aria-label="Field" placeholder="field, e.g. department" value="${esc(c.field)}">
+        <select class="select" id="co" aria-label="Condition">${opOptions(c.op)}</select>
+        <input class="input" id="cv" aria-label="Value" placeholder="${LIST_OPS.has(c.op) ? "values, comma-separated" : "value"}" value="${esc(c.value)}" ${NULL_OPS.has(c.op) ? "disabled" : ""}>
+        <button class="btn ghost" type="button" id="cdel" aria-label="Remove condition">✕</button></div>`
+      : `<button class="btn" type="button" id="cadd">Add a row condition</button>`;
+    d.querySelectorAll("[data-uncol]").forEach((b) => (b.onclick = () => { st.cols.splice(+b.dataset.uncol, 1); draw(d); }));
+    if (c) {
+      $("#cf", d).oninput = (e) => { c.field = e.target.value; drawPreview(d); };
+      $("#cv", d).oninput = (e) => { c.value = e.target.value; drawPreview(d); };
+      $("#co", d).onchange = (e) => { c.op = e.target.value; draw(d); };
+      $("#cdel", d).onclick = () => { st.cond = null; draw(d); };
+    } else {
+      $("#cadd", d).onclick = () => { st.cond = { field: "", op: "eq", value: "" }; draw(d); };
+    }
+    drawPreview(d);
+  };
+  openDialog(`<div class="dlg-head"><h2>Restrict ${esc(targetName)}</h2><p>${scope === "group" ? "Applies to every member, for everything this group grants on the resource." : "Applies to this person on top of their groups. It can only narrow access."}</p></div>
+    <div class="dlg-body">
+      <label class="field" for="rres"><span>Resource</span><input class="input mono" id="rres" placeholder="e.g. employee" autocomplete="off"><span class="help">The part of a capability before the colon: <code>employee</code> in <code>employee:read</code>.</span></label>
+      <div class="field"><span>Hide columns</span><div class="chips" id="cols"></div>
+        <div class="chips"><input class="input mono" id="colin" placeholder="column, e.g. salary" style="flex:1;min-width:140px" aria-label="Column to hide"><button class="btn" type="button" id="addcol">Hide</button></div></div>
+      <div class="field"><span>Only show rows where</span><div id="cond"></div>
+        <span class="help">One condition per restriction. For a second condition, add another restriction on the same resource: all of them apply. For “sales or support”, use <b>is one of</b>.</span></div>
+      <div class="field"><span>In plain words</span><p id="preview"></p></div>
+      <details><summary>Request body</summary><pre class="json-preview" id="json"></pre></details>
+      <div class="note">The body is exactly what <code>POST /api/admin/restrictions</code> takes: <code>row_predicate</code> is a single <code>{field, op, value}</code>, never SQL or a nested expression. Column-name checks here are only for fast feedback; the server validates with the engine's own parser and its 422 reason is shown verbatim. Try a column named <code>Salary</code>.</div>
+      <div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="go">Add restriction</button></div>`, (d) => {
+    draw(d);
+    $("#rres", d).oninput = () => drawPreview(d);
+    const addCol = () => { const v = $("#colin", d).value.trim(); if (v && !st.cols.includes(v)) st.cols.push(v); $("#colin", d).value = ""; draw(d); };
+    $("#addcol", d).onclick = addCol;
+    $("#colin", d).onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); addCol(); } };
+    $("#go", d).onclick = () => attempt(() => { const b = body(d); server.createRestriction({ scope, target, resource: b.resource, cols: b.denied_columns, pred: b.row_predicate }); },
+      $("#dlg-alert"), () => { d.close(); toast("Restriction added"); });
+  });
+}
+
+// ── wiring ──────────────────────────────────────────────────────────
+
+function wire(h) {
+  document.querySelectorAll("tr.link-row").forEach((tr) => {
+    tr.onclick = () => (location.hash = tr.dataset.href);
+    tr.onkeydown = (ev) => { if (ev.key === "Enter") location.hash = tr.dataset.href; };
+  });
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#new-group", () => groupDialog(null));
+  const alertSlot = () => $("#page-alert");
+  if (h.startsWith("group-")) {
+    const g = groupById(h.slice(6)); if (!g) return;
+    on("#edit-group", () => groupDialog(g));
+    on("#delete-group", () => confirmDialog({ title: `Delete ${esc(g.name)}?`, danger: true, action: "Delete group",
+      body: `Its ${g.caps.length} grants, ${g.members.length} memberships and ${restrictionsOf("group", g.id).length} restrictions go with it. Members lose whatever only this group gave them.`,
+      run: () => { server.deleteGroup(g.id); location.hash = "groups"; toast("Group deleted"); } }));
+    on("#grant", () => grantDialog(g));
+    on("#add-member", () => memberDialog(g));
+    on("#add-restr", () => restrictionDialog("group", g.id, g.name));
+    document.querySelectorAll("[data-revoke]").forEach((b) => (b.onclick = () => attempt(() => server.revoke(g.id, b.dataset.revoke), alertSlot(), () => toast(`Revoked ${b.dataset.revoke}`))));
+    document.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = () => attempt(() => server.removeMember(g.id, b.dataset.remove), alertSlot(), () => toast("Member removed"))));
+  }
+  if (h.startsWith("person-")) {
+    const p = principalById(h.slice(7)); if (!p) return;
+    on("#add-restr", () => restrictionDialog("principal", p.id, p.email || "this assistant"));
+  }
+  document.querySelectorAll("[data-lift]").forEach((b) => (b.onclick = () => attempt(() => server.deleteRestriction(b.dataset.lift), alertSlot(), () => toast("Restriction lifted"))));
+  const pq = $("#people-q");
+  if (pq) pq.oninput = () => ($("#people-table").innerHTML = peopleTable(pq.value), wire("people-table"));
+  const cq = $("#cap-q"), cr = $("#cap-retired");
+  if (cq) {
+    const kindNow = () => (document.querySelector(".seg.on") || {}).dataset?.kind || "all";
+    const redo = () => { $("#cap-table").innerHTML = capTable(cq.value, cr.checked, kindNow()); wire("cap-table"); };
+    cq.oninput = redo; cr.onchange = redo;
+    document.querySelectorAll(".seg").forEach((b) => (b.onclick = () => {
+      document.querySelectorAll(".seg").forEach((o) => { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", o === b); });
+      redo();
+    }));
+  }
+  const eq = $("#ev-q"), er = $("#ev-retired");
+  if (eq) { const redo = () => { $("#ev-table").innerHTML = eventTable(eq.value, er.checked); }; eq.oninput = redo; er.onchange = redo; }
+  const copy = $("#copy-json");
+  if (copy) copy.onclick = () => {
+    const pre = $("#registry-json");
+    Promise.resolve().then(() => navigator.clipboard.writeText(pre.textContent)).then(() => toast("Copied"), () => {
+      const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      toast("Selected. Press Ctrl+C to copy");
+    });
+  };
+}
+
+$("#viewer").onchange = (ev) => { viewer = ev.target.value; render(); };
+$("#notes-toggle").onchange = (ev) => document.body.classList.toggle("notes", ev.target.checked);
+$("#reset").onclick = () => { db = seed(); render(); toast("Mock data reset"); };
+document.body.classList.add("notes");
+window.addEventListener("hashchange", render);
+if (!location.hash) location.replace("#groups");
+render();
+})();
+</script>
+</body></html>

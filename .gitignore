@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.tox/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Environment
+.env
+.env.local
+
+# Pytest scratch (was accidentally repo-relative pre-db.py URL-parsing fix)
+backend/tmp/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Claude Code — local overrides (personal permissions, machine-specific settings)
+# .claude/skills/ is intentionally committed so template users get them automatically
+.claude/settings.local.json
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# Logs — ignore files; directories are tracked via .gitkeep
+*.log
+
+# backend/uv.lock IS committed: the production image installs exactly what it
+# pins (uv sync --frozen), so an ignored lock makes the image unbuildable.
+
+# Cradle scratch
+.cradle/
+
+# start.sh runtime — PIDs and logs of backgrounded backend/frontend
+.run/
+
+# Docs site build output (mkdocs.yml)
+site/
+website/docs/
+website/readme.md
+website/changelog.md
+website/claude.md

@@ -1,0 +1,163 @@
+{
+  "key": "airport_ground_operations",
+  "name": "Airport ground operations",
+  "version": 2,
+  "description": "A ground handler or airport operator's ground operations: operations control, ramp, passenger services, baggage and maintenance. Agent seats watch turnarounds, chase baggage exceptions and help passengers rebook. Anything touching aircraft safety, security or a dispatch decision stays with qualified people.",
+  "positions": [
+    {
+      "key": "head_of_ground_operations",
+      "title": "Head of Ground Operations",
+      "description": "Answers for safe, on-time ground handling across the station.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets staffing and service standards with the airlines",
+        "Final escalation for operational disruption"
+      ],
+      "groups": ["operations_leadership"]
+    },
+    {
+      "key": "duty_operations_manager",
+      "title": "Duty Operations Manager",
+      "description": "Runs operations control on a shift: stand and gate allocation, disruption and coordination with airlines and air traffic.",
+      "reports_to": "head_of_ground_operations",
+      "responsibilities": [
+        "Decides stand and gate changes during disruption",
+        "Coordinates recovery with airlines"
+      ],
+      "groups": ["operations_control"]
+    },
+    {
+      "key": "turnaround_watch",
+      "title": "Turnaround Watch",
+      "description": "Watches each turnaround against its milestones — on-block, fuelling, catering, boarding, doors closed — and alerts when one is running late.",
+      "reports_to": "duty_operations_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Compares live milestones with the turnaround plan",
+        "Alerts the duty manager to delays that threaten the departure slot",
+        "Never changes a stand, gate or departure time"
+      ]
+    },
+    {
+      "key": "ramp_manager",
+      "title": "Ramp Manager",
+      "description": "Runs the ramp teams: loading, pushback, ground equipment and safety on the apron.",
+      "reports_to": "head_of_ground_operations",
+      "responsibilities": [
+        "Ramp rosters and team leaders",
+        "Ramp safety and incident reporting"
+      ],
+      "groups": ["ramp"]
+    },
+    {
+      "key": "equipment_watch",
+      "title": "Ground Equipment Watch",
+      "description": "Watches ground support equipment availability and servicing dates, and alerts before a shortage hits a shift.",
+      "reports_to": "ramp_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Tracks serviceable equipment against the day's schedule",
+        "Flags overdue servicing to maintenance"
+      ]
+    },
+    {
+      "key": "passenger_services_manager",
+      "title": "Passenger Services Manager",
+      "description": "Runs check-in, gates, special assistance and the service desk.",
+      "reports_to": "head_of_ground_operations",
+      "responsibilities": [
+        "Check-in and gate staffing",
+        "Decides compensation and care under each airline's policy"
+      ],
+      "groups": ["passenger_services"]
+    },
+    {
+      "key": "passenger_rebooking_desk",
+      "title": "Passenger Rebooking Desk",
+      "description": "Helps disrupted passengers by chat and phone: rebooking within the airline's published rules, issuing vouchers within policy, and answering where to go.",
+      "reports_to": "passenger_services_manager",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Rebooks passengers within the airline's rebooking rules",
+        "Issues meal and hotel vouchers within policy limits",
+        "Passes anything outside policy to the Passenger Services Manager"
+      ]
+    },
+    {
+      "key": "special_assistance_coordination",
+      "title": "Special Assistance Coordination",
+      "description": "Makes sure every passenger who booked assistance has it waiting at each step — arrival, gate, boarding, connection.",
+      "reports_to": "passenger_services_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Matches assistance requests with flights and staff",
+        "Confirms handovers and alerts the team to gaps"
+      ]
+    },
+    {
+      "key": "baggage_manager",
+      "title": "Baggage Services Manager",
+      "description": "Runs baggage handling and the lost-and-delayed baggage desk.",
+      "reports_to": "head_of_ground_operations",
+      "responsibilities": [
+        "Baggage system performance and mishandling rates",
+        "Settles baggage claims within policy"
+      ],
+      "groups": ["baggage"]
+    },
+    {
+      "key": "baggage_exception_chasing",
+      "title": "Baggage Exception Chasing",
+      "description": "Traces delayed and mishandled bags, keeps passengers informed, and arranges delivery once a bag is found.",
+      "reports_to": "baggage_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Matches delayed-bag reports with tracing messages from other stations",
+        "Updates passengers and books delivery of found bags",
+        "Passes claims for compensation to the Baggage Services Manager"
+      ]
+    },
+    {
+      "key": "maintenance_manager",
+      "title": "Facilities and Maintenance Manager",
+      "description": "Answers for terminal systems, airside facilities and their maintenance.",
+      "reports_to": "head_of_ground_operations",
+      "responsibilities": [
+        "Planned and reactive maintenance",
+        "Contractor management"
+      ],
+      "groups": ["maintenance"]
+    },
+    {
+      "key": "fault_intake",
+      "title": "Fault Intake",
+      "description": "Receives fault reports from staff and systems — jet bridges, belts, lifts, lighting — and raises work orders with the right priority category.",
+      "reports_to": "maintenance_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Logs each fault with location, asset and impact",
+        "Raises work orders and merges duplicate reports",
+        "Escalates anything affecting safety straight to the duty engineer"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the airport ground operations: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "head_of_ground_operations",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}

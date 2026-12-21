@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.6
+#
+# Cradle frontend — development image.
+#
+# Runs the Vite dev server with hot module replacement (HMR) so edits
+# on the Windows host are reflected in the browser instantly.
+# Source code is bind-mounted at runtime; node_modules live inside the
+# container (Linux-native binaries, not Windows NTFS copies).
+#
+# Usage (via docker-compose.dev.yml):
+#   docker compose -f docker-compose.dev.yml up
+
+FROM node:20
+
+WORKDIR /app
+
+# Install deps at image-build time so they land in /app/node_modules
+# inside the image layer. The docker-compose.dev.yml anonymous volume at
+# /app/node_modules preserves this layer when the source bind mount is
+# applied — the host's node_modules (if any) are never used.
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+EXPOSE 5173
+
+# --host binds Vite to 0.0.0.0 so the port is reachable from the host browser.
+CMD ["npm", "run", "dev", "--", "--host"]

@@ -1,0 +1,111 @@
+# docker-compose.yml — production stack for a Cradle agent on one Linux server
+#
+#   cp backend/.env.example backend/.env    # then fill it in (see README → Deploying)
+#   DOMAIN=agent.example.com docker compose up -d --build
+#   docker compose exec backend python -m scripts.authz_grant --email you@example.com
+#
+# For development use docker-compose.dev.yml (hot reload, its own PostgreSQL).
+#
+# Network flow — only the proxy publishes ports:
+#
+#   internet :443/:80 → caddy (TLS) → frontend (nginx) ──/api──► backend :8000
+#                                                               │       │
+#                                                     redis (event bus) │
+#                                                                       ▼
+#                                    PostgreSQL (APP_DB_URL) and HippoDb (HIPPODB_URL),
+#                                    both outside this stack
+#
+# What lives outside, deliberately: the app database (a managed PostgreSQL 15+ with
+# pgvector, for document search —
+# APP_DB_URL in backend/.env; bundling one here would ship a database with a
+# default password in the file people deploy from) and HippoDb (HIPPODB_URL —
+# the hosted engine by default). Secrets come from backend/.env, which is never
+# committed. The backend refuses to start outside APP_ENV=LOCAL with the
+# placeholder JWT_SECRET.
+#
+# Useful commands:
+#   docker compose logs -f backend
+#   docker compose ps                  # health of each service
+#   docker compose down                # keep volumes (certificates, Redis data)
+
+# Compose project name, set explicitly: without it, two checkouts both called
+# "cradle" share a namespace and one stack can adopt and recreate the other's
+# containers (this happened once, during the PostgreSQL migration's testing).
+# `make init` sets it from the agent's name, so it is this project's own and not
+# the template's, which every project made from Cradle would share (pilot F34).
+name: cradle-agent
+
+services:
+
+  # ─── TLS reverse proxy ───────────────────────────────────────────
+  # Caddy obtains and renews a certificate for $DOMAIN automatically (ports 80
+  # and 443 must reach this server). DOMAIN=localhost serves its own local
+  # certificate, for trying the stack out.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_started
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # ─── Frontend (Vite static + nginx, proxies /api to the backend) ───
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # ─── Backend (FastAPI) ───────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      # Redis carries events between workers and replicas; the in-memory bus is
+      # single-process. WEB_CONCURRENCY sets the uvicorn workers.
+      EVENT_BUS: redis
+      REDIS_URL: redis://redis:6379/0
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Readiness, not liveness: in per-user mode it also asks the database.
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/api/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # ─── Redis (event bus) ───────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  caddy-data:
+  caddy-config:
+  redis-data:

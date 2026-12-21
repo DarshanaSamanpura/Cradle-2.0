@@ -1,0 +1,1921 @@
+<!doctype html>
+<!--
+  REFERENCE PROTOTYPE — the virtual employee screens: seat choice, the
+  organization chart, agent seats set up and changed by conversation, the inbox,
+  spend, and the process map, case view and bottlenecks. Approved by the Cradle
+  maintainers on 2026-10-05 (version 5; corrected after validation as version 6). Open it in a browser; the chart and the
+  process map load d3, d3-org-chart and dagre from public CDNs.
+
+  It is a design reference, NOT code to copy: the data is mock, the "mock backend"
+  section plays the server's part (reach, limits, refusals in the server's words),
+  and the setup assistant is a few keyword rules standing in for the project's
+  model. A real UI never does either — see
+  docs/guides/VIRTUAL-EMPLOYEES-FRONTEND.md and docs/guides/FRONTEND-CONFORMANCE.md.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual Employees Prototype</title>
+</head><body>
+<style>
+/* Layout: the authz prototype's shell (app header, side nav, panels) so the two
+   reference prototypes read as one product; colour carries state, not decoration. */
+:root {
+  --ds-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --ds-font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ds-bg: #fafafa; --ds-surface: #ffffff; --ds-sunken: #f4f3f8; --ds-border: #e5e5e5;
+  --ds-text: #1a1a1a; --ds-text-muted: #6b7280;
+  --ds-accent: #7c5cff; --ds-accent-hover: #5b3fd1; --ds-accent-soft: #f1edff; --ds-accent-fg: #ffffff;
+  --ds-error: #dc2626; --ds-error-soft: #fef2f2; --ds-error-border: #fecaca;
+  --ds-success: #16a34a; --ds-success-soft: #ecfdf3;
+  --ds-warn: #b45309; --ds-warn-soft: #fff7e6;
+  --ds-note: #8a5a00; --ds-note-soft: #fff8e6; --ds-note-border: #f3d58a;
+  --risk-read: #4b5563;  --risk-read-bg: #f3f4f6;
+  --risk-write: #1d4ed8; --risk-write-bg: #eff4ff;
+  --risk-irr: #b91c1c;   --risk-irr-bg: #fef2f2;
+  --risk-ext: #92400e;   --risk-ext-bg: #fff7e6;
+  --edge-event: #7c5cff; --edge-up: #9ca3af; --edge-limit: #b45309; --edge-confirm: #b91c1c;
+  --ds-radius: 6px; --ds-radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ds-bg: #121214; --ds-surface: #1b1b1f; --ds-sunken: #232329; --ds-border: #2f2f36;
+    --ds-text: #ececf1; --ds-text-muted: #9a9aa6; --ds-accent: #9b85ff; --ds-accent-hover: #b4a3ff;
+    --ds-accent-soft: #2a2442; --ds-accent-fg: #14111f; --ds-error: #f87171; --ds-error-soft: #2c1414;
+    --ds-error-border: #5c2323; --ds-success: #4ade80; --ds-success-soft: #13261a; --ds-warn: #f6c177; --ds-warn-soft: #2e2412;
+    --ds-note: #f2c661; --ds-note-soft: #2a2312; --ds-note-border: #5a4718;
+    --risk-read: #c4c4cc; --risk-read-bg: #2a2a30; --risk-write: #93b4ff; --risk-write-bg: #1a2340;
+    --risk-irr: #fca5a5; --risk-irr-bg: #3a1717; --risk-ext: #f6c177; --risk-ext-bg: #362712;
+    --edge-event: #9b85ff; --edge-up: #6b6b78; --edge-limit: #f6c177; --edge-confirm: #fca5a5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ds-bg: #121214; --ds-surface: #1b1b1f; --ds-sunken: #232329; --ds-border: #2f2f36;
+  --ds-text: #ececf1; --ds-text-muted: #9a9aa6; --ds-accent: #9b85ff; --ds-accent-hover: #b4a3ff;
+  --ds-accent-soft: #2a2442; --ds-accent-fg: #14111f; --ds-error: #f87171; --ds-error-soft: #2c1414;
+  --ds-error-border: #5c2323; --ds-success: #4ade80; --ds-success-soft: #13261a; --ds-warn: #f6c177; --ds-warn-soft: #2e2412;
+  --ds-note: #f2c661; --ds-note-soft: #2a2312; --ds-note-border: #5a4718;
+  --risk-read: #c4c4cc; --risk-read-bg: #2a2a30; --risk-write: #93b4ff; --risk-write-bg: #1a2340;
+  --risk-irr: #fca5a5; --risk-irr-bg: #3a1717; --risk-ext: #f6c177; --risk-ext-bg: #362712;
+  --edge-event: #9b85ff; --edge-up: #6b6b78; --edge-limit: #f6c177; --edge-confirm: #fca5a5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--ds-bg); color: var(--ds-text); font-family: var(--ds-font-body); font-size: 14px; line-height: 1.5; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+h2 { font-size: 16px; font-weight: 600; }
+h3 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ds-text-muted); }
+p { margin: 0; }
+code, .mono { font-family: var(--ds-font-mono); font-size: 12.5px; }
+a { color: var(--ds-accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+
+.proto { background: var(--ds-sunken); border-bottom: 1px solid var(--ds-border); padding-block: 8px; padding-inline: 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 12.5px; color: var(--ds-text-muted); }
+.proto strong { color: var(--ds-text); font-weight: 600; }
+.proto label { display: inline-flex; gap: 6px; align-items: center; }
+.proto select { background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 3px 6px; }
+.proto label { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.proto select { max-width: 100%; min-width: 0; }
+.seat-switch { flex-wrap: wrap; min-width: 0; }
+.seat-switch select { max-width: 100%; }
+
+.app-head { background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); padding-inline: 16px; display: flex; align-items: center; gap: 8px 24px; min-height: 52px; flex-wrap: wrap; }
+.brand { font-weight: 650; display: flex; gap: 8px; align-items: center; }
+.brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--ds-accent); }
+.top-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.top-nav a { text-decoration: none; color: var(--ds-text-muted); padding: 6px 10px; border-radius: var(--ds-radius); display: inline-flex; gap: 6px; align-items: center; }
+.top-nav a[aria-current="page"] { color: var(--ds-text); background: var(--ds-sunken); }
+.top-nav a:hover { color: var(--ds-text); }
+.top-nav .count { background: var(--ds-accent); color: var(--ds-accent-fg); border-radius: 999px; font-size: 11px; font-weight: 700; padding: 0 6px; font-variant-numeric: tabular-nums; }
+.seat-switch { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ds-text-muted); padding-block: 8px; }
+.seat-switch select { border: 1px solid var(--ds-border); background: var(--ds-surface); border-radius: var(--ds-radius); padding: 4px 8px; color: var(--ds-text); font-weight: 550; }
+.seat-switch .one { color: var(--ds-text); font-weight: 550; }
+
+.single { max-width: 1060px; margin: 0 auto; padding-block: 28px 64px; padding-inline: 16px; display: flex; flex-direction: column; gap: 20px; }
+.narrow { max-width: 760px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.page-head .sub { color: var(--ds-text-muted); margin-top: 2px; }
+.crumb { font-size: 12.5px; color: var(--ds-text-muted); margin-bottom: 6px; }
+.crumb a { color: var(--ds-text-muted); }
+
+.panel { background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--ds-border); flex-wrap: wrap; }
+.panel-head .hint, .hint { color: var(--ds-text-muted); font-size: 12.5px; }
+.panel-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.empty { padding: 20px 16px; color: var(--ds-text-muted); }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ds-text-muted); font-weight: 600; padding: 10px 16px; border-bottom: 1px solid var(--ds-border); white-space: nowrap; }
+td { padding: 11px 16px; border-bottom: 1px solid var(--ds-border); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.link-row { cursor: pointer; }
+tr.link-row:hover td { background: var(--ds-sunken); }
+.cell-title { font-weight: 550; }
+.cell-sub { color: var(--ds-text-muted); font-size: 12.5px; }
+td.actions { text-align: right; white-space: nowrap; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ds-border); background: var(--ds-surface); border-radius: var(--ds-radius); padding: 6px 12px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--ds-sunken); }
+.btn.primary { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-accent-fg); }
+.btn.primary:hover { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); }
+.btn.danger { color: var(--ds-error); }
+.btn.small { padding: 3px 9px; font-size: 12.5px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.input, .select, .textarea { border: 1px solid var(--ds-border); background: var(--ds-surface); border-radius: var(--ds-radius); padding: 7px 10px; width: 100%; }
+.textarea { resize: vertical; min-height: 64px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > span { font-size: 12.5px; font-weight: 550; }
+.field .help { font-size: 12px; color: var(--ds-text-muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+.badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.risk-read { color: var(--risk-read); background: var(--risk-read-bg); }
+.risk-write { color: var(--risk-write); background: var(--risk-write-bg); }
+.risk-irreversible { color: var(--risk-irr); background: var(--risk-irr-bg); }
+.risk-external { color: var(--risk-ext); background: var(--risk-ext-bg); }
+.badge.agent { color: var(--ds-accent-hover); background: var(--ds-accent-soft); }
+.badge.vacant { color: var(--ds-warn); background: var(--ds-warn-soft); }
+.badge.muted { color: var(--ds-text-muted); background: var(--ds-sunken); }
+.badge.ok { color: var(--ds-success); background: var(--ds-success-soft); }
+.badge.bad { color: var(--ds-error); background: var(--ds-error-soft); }
+.k-beyond_limits { color: var(--ds-warn); background: var(--ds-warn-soft); }
+.k-confirmation { color: var(--risk-irr); background: var(--risk-irr-bg); }
+.k-question { color: var(--risk-write); background: var(--risk-write-bg); }
+.k-budget, .k-stuck { color: var(--ds-warn); background: var(--ds-warn-soft); }
+.k-vacancy { color: var(--ds-text-muted); background: var(--ds-sunken); }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--ds-font-mono); font-size: 12px; background: var(--ds-sunken); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); padding: 1px 6px; text-decoration: none; color: var(--ds-text); }
+a.chip:hover { color: var(--ds-accent); }
+.chip.hidden-case { color: var(--ds-text-muted); border-style: dashed; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cap-key { font-family: var(--ds-font-mono); font-size: 12.5px; }
+.cap-key .res { color: var(--ds-text-muted); }
+.sentence { font-weight: 550; }
+.sentence::before { content: "“"; color: var(--ds-text-muted); }
+.sentence::after { content: "”"; color: var(--ds-text-muted); }
+.overdue { color: var(--ds-error); font-weight: 600; }
+.soon { color: var(--ds-warn); font-weight: 600; }
+
+.refusal { border: 1px solid var(--ds-error-border); background: var(--ds-error-soft); border-radius: var(--ds-radius); padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; }
+.refusal .code { font-family: var(--ds-font-mono); font-size: 11.5px; font-weight: 700; color: var(--ds-error); padding-top: 2px; }
+.refusal .detail { overflow-wrap: anywhere; }
+.toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--ds-text); color: var(--ds-bg); padding: 8px 14px; border-radius: var(--ds-radius); font-size: 13px; z-index: 50; max-width: calc(100% - 32px); }
+.banner { border: 1px solid var(--ds-note-border); background: var(--ds-note-soft); border-radius: var(--ds-radius); padding: 10px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.note { border: 1px dashed var(--ds-note-border); background: var(--ds-note-soft); color: var(--ds-text); border-radius: var(--ds-radius); padding: 8px 10px; font-size: 12.5px; display: block; }
+.note::before { content: "NOTE"; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--ds-note); margin-right: 8px; }
+body:not(.notes) .note { display: none; }
+.sim { border: 1px dashed var(--ds-border); border-radius: var(--ds-radius); padding: 8px 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--ds-text-muted); }
+.sim::before { content: "PROTOTYPE"; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+
+dialog { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); color: var(--ds-text); padding: 0; width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+dialog::backdrop { background: rgb(10 10 20 / 0.45); }
+.dlg-head { padding: 16px 18px 4px; display: flex; flex-direction: column; gap: 2px; }
+.dlg-head p { color: var(--ds-text-muted); font-size: 13px; }
+.dlg-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-foot { padding: 12px 18px 16px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--ds-border); flex-wrap: wrap; }
+.pick-list { border: 1px solid var(--ds-border); border-radius: var(--ds-radius); max-height: 300px; overflow-y: auto; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--ds-border); cursor: pointer; width: 100%; text-align: left; background: none; }
+.pick:last-child { border-bottom: 0; }
+.pick:hover { background: var(--ds-sunken); }
+.pick[aria-selected="true"] { background: var(--ds-accent-soft); }
+.pick .desc { grid-column: 1 / -1; color: var(--ds-text-muted); font-size: 12.5px; }
+.seg-group { display: inline-flex; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); overflow: hidden; background: var(--ds-surface); }
+.seg { border: 0; border-right: 1px solid var(--ds-border); background: transparent; padding: 5px 12px; cursor: pointer; font-weight: 500; }
+.seg:last-child { border-right: 0; }
+.seg[aria-pressed="true"] { background: var(--ds-accent-soft); color: var(--ds-accent-hover); }
+details summary { cursor: pointer; font-size: 12.5px; color: var(--ds-text-muted); }
+
+/* seat chooser */
+.chooser { max-width: 420px; margin: 72px auto; padding-inline: 16px; display: flex; flex-direction: column; gap: 12px; }
+.chooser .seat-btn { justify-content: flex-start; width: 100%; padding: 12px 14px; flex-direction: column; align-items: flex-start; gap: 0; }
+.chooser .seat-btn small { color: var(--ds-text-muted); font-weight: 400; }
+
+/* chart tree */
+.tree { list-style: none; margin: 0; padding: 6px 0; }
+.tree .tree { padding: 0 0 0 22px; border-left: 1px solid var(--ds-border); margin-left: 14px; }
+.node { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--ds-radius); flex-wrap: wrap; }
+.node:hover { background: var(--ds-sunken); }
+.node .title { font-weight: 600; }
+.node .title a { color: inherit; text-decoration: none; }
+.node .title a:hover { color: var(--ds-accent); }
+.node .holders { color: var(--ds-text-muted); font-size: 12.5px; }
+.node .acts { margin-left: auto; display: flex; gap: 4px; }
+.node.mine { box-shadow: inset 3px 0 0 var(--ds-accent); }
+.node.retired .title { text-decoration: line-through; color: var(--ds-text-muted); }
+
+/* item */
+.item-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .item-grid { grid-template-columns: minmax(0, 1fr); } }
+.thread { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.msg { max-width: 88%; border-radius: var(--ds-radius-lg); padding: 9px 12px; border: 1px solid var(--ds-border); background: var(--ds-surface); display: flex; flex-direction: column; gap: 3px; }
+.msg .meta { font-size: 11.5px; color: var(--ds-text-muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.msg.person { align-self: flex-end; background: var(--ds-accent-soft); border-color: transparent; }
+.msg.system { align-self: center; max-width: 100%; background: var(--ds-sunken); border-style: dashed; font-size: 12.5px; text-align: center; }
+.composer { border-top: 1px solid var(--ds-border); padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.args { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; font-size: 13px; }
+.args dt { color: var(--ds-text-muted); font-family: var(--ds-font-mono); font-size: 12.5px; }
+.args dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.decide { display: flex; gap: 8px; flex-wrap: wrap; }
+.trail { list-style: none; margin: 0; padding: 0; }
+.trail li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--ds-border); font-size: 13px; }
+.trail li:last-child { border-bottom: 0; }
+.trail .t { color: var(--ds-text-muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+/* bars */
+.bar { position: relative; height: 8px; background: var(--ds-sunken); border-radius: 999px; overflow: hidden; min-width: 120px; }
+.bar > span { position: absolute; inset: 0 auto 0 0; background: var(--ds-accent); border-radius: 999px; }
+.bar.warn > span { background: var(--ds-warn); }
+.bar.full > span { background: var(--ds-error); }
+.bar > i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ds-text-muted); }
+
+/* timeline */
+.timeline { list-style: none; margin: 0; padding: 4px 0; }
+.timeline li { display: grid; grid-template-columns: 96px 14px minmax(0, 1fr); gap: 10px; padding: 8px 16px; }
+.timeline .t { color: var(--ds-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.timeline .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ds-accent); margin-top: 6px; }
+.timeline .dot.fail { background: var(--ds-error); }
+.timeline .dot.person { background: var(--ds-success); }
+
+/* map */
+.map-wrap { overflow-x: auto; padding: 8px; }
+.map-wrap svg { display: block; min-width: 860px; width: 100%; height: auto; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ds-text-muted); padding: 10px 16px; border-top: 1px solid var(--ds-border); }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+
+/* setup conversation */
+.setup-chat { display: flex; flex-direction: column; min-height: 520px; }
+.setup-chat .thread { flex: 1; max-height: 62vh; overflow-y: auto; }
+.msg.assistant { align-self: flex-start; }
+.brand-mark.sm { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.setup-card { margin-top: 8px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-bg); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.setup-card.accepted { border-color: var(--ds-success); }
+.setup-card.changed { opacity: 0.6; }
+.setup-card > .badge { align-self: flex-start; }
+.setup-card h3 { color: var(--ds-text); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.setup-chips { margin-bottom: 4px; }
+.plain-list.diff li { padding-left: 14px; position: relative; }
+.plain-list.diff li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--ds-accent); }
+.setup-chips .btn { border-radius: 999px; border-color: var(--ds-accent); color: var(--ds-accent-hover); background: var(--ds-accent-soft); }
+/* org chart canvas (d3-org-chart) */
+:root { --oc-link: #c9c7d6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --oc-link: #4a4858; } }
+:root[data-theme="dark"] { --oc-link: #4a4858; }
+.single.wide { max-width: 1320px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.oc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .oc-layout { grid-template-columns: minmax(0, 1fr); } }
+.oc-stage { overflow: hidden; display: flex; flex-direction: column; }
+.oc-toolbar { display: flex; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--ds-border); }
+.oc-search { position: relative; flex: 1 1 220px; max-width: 320px; }
+.oc-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); max-height: 280px; overflow-y: auto; }
+.oc-canvas { height: min(68vh, 620px); background: radial-gradient(circle, var(--ds-border) 1px, transparent 1px) 0 0 / 22px 22px, var(--ds-bg); cursor: grab; position: relative; }
+.oc-canvas:active { cursor: grabbing; }
+.oc-canvas svg { display: block; }
+.oc-card { box-sizing: border-box; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-family: var(--ds-font-body); color: var(--ds-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); cursor: pointer; overflow: hidden; }
+.oc-card:hover { border-color: var(--ds-accent); }
+.oc-card.sel { border-color: var(--ds-accent); box-shadow: 0 0 0 3px var(--ds-accent-soft); }
+.oc-card.mine { border-width: 2px; border-color: var(--ds-accent); }
+.oc-card.vacant { border: 1.5px dashed var(--ds-warn); background: var(--ds-warn-soft); }
+.oc-card.retired { opacity: 0.55; }
+.oc-card.retired .oc-title { text-decoration: line-through; }
+.oc-card.agent { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; background: var(--ds-accent-soft); border-color: transparent; border-radius: 10px; }
+.oc-card.agent.sel { border-color: var(--ds-accent); }
+.oc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.oc-av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--ds-accent-hover); background: color-mix(in srgb, var(--ds-accent) var(--mix, 20%), var(--ds-surface)); }
+.oc-card.vacant .oc-av { background: var(--ds-surface); color: var(--ds-warn); border: 1.5px dashed var(--ds-warn); }
+.oc-av.sq { border-radius: 9px; width: 34px; height: 34px; background: var(--ds-accent); color: var(--ds-accent-fg); }
+.robot { display: block; width: 62%; height: 62%; }
+.who-agent { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; color: var(--ds-accent); }
+.who-agent .robot { width: 100%; height: 100%; }
+.badge .robot { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.oc-av.sm { width: 20px; height: 20px; font-size: 8.5px; border-radius: 5px; }
+.oc-id { display: flex; flex-direction: column; min-width: 0; }
+.oc-name { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-title { color: var(--ds-text-muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-card.agent .oc-name { font-size: 13px; }
+.oc-you { margin-left: auto; background: var(--ds-accent); color: var(--ds-accent-fg); }
+.oc-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--ds-text-muted); }
+.oc-meta span { background: var(--ds-sunken); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.oc-card.vacant .oc-meta span { background: var(--ds-surface); }
+.oc-exp { font-family: var(--ds-font-body); font-size: 11px; font-weight: 700; color: var(--ds-text-muted); background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: 999px; padding: 1px 8px; margin: auto; width: max-content; }
+.oc-panel { position: sticky; top: env(safe-area-inset-top, 0px); }
+.facts { display: flex; flex-direction: column; gap: 10px; }
+.facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; font-size: 13px; }
+.facts .k { color: var(--ds-text-muted); font-size: 12px; padding-top: 1px; }
+.linklike { border: 0; background: none; padding: 0; color: var(--ds-accent); cursor: pointer; text-align: left; font: inherit; }
+.linklike:hover { text-decoration: underline; }
+.node .linklike.title { color: var(--ds-text); font-weight: 600; }
+.plain-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+
+/* process swimlanes */
+.pm-canvas { height: min(64vh, 560px); overflow: hidden; position: relative; background: var(--ds-bg); cursor: grab; touch-action: none; }
+.pm-canvas:active { cursor: grabbing; }
+.pm-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pm-lane { position: absolute; left: 0; background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
+.pm-lane.alt { background: var(--ds-sunken); }
+.pm-head { position: absolute; left: 0; border: 0; border-right: 1px solid var(--ds-border); background: transparent; padding: 14px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer; z-index: 2; }
+.pm-head .pm-t { font-weight: 650; }
+.pm-head.sel { box-shadow: inset 3px 0 0 var(--ds-accent); }
+.pm-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; }
+.pm-edge { fill: none; stroke: var(--edge-event); stroke-width: 2; }
+.pm-edge.dim, .pm-elabel.dim { opacity: 0.15; }
+.pm-edge.quiet { stroke: var(--edge-up); stroke-width: 1.25; stroke-dasharray: 4 4; }
+.pm-elabel { position: absolute; transform: translate(-50%, -50%); z-index: 3; font-size: 11px; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: 999px; padding: 1px 8px; white-space: nowrap; color: var(--ds-text-muted); pointer-events: none; }
+.pm-elabel .sentence { font-weight: 600; color: var(--ds-text); }
+.pm-card { position: absolute; z-index: 4; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.07); }
+.pm-card:hover { border-color: var(--ds-accent); }
+.pm-card.sel { border-color: var(--ds-accent); box-shadow: 0 0 0 3px var(--ds-accent-soft); }
+.pm-card.dim, .pm-head.dim, .pm-start.dim { opacity: 0.35; }
+.pm-k { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ds-text-muted); }
+.pm-t { font-weight: 650; font-size: 13.5px; }
+.pm-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: auto; }
+.pm-badge { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.pm-badge.lim { color: var(--edge-limit); background: var(--ds-warn-soft); }
+.pm-badge.cf { color: var(--risk-irr); background: var(--risk-irr-bg); }
+.pm-badge.ld { color: var(--risk-write); background: var(--risk-write-bg); }
+.pm-badge.ld.st { color: var(--ds-error); background: var(--ds-error-soft); }
+.pm-start { position: absolute; z-index: 4; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--edge-event); background: var(--ds-surface); cursor: pointer; }
+.pm-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ds-text-muted); align-items: center; }
+.pm-legend .ln { display: inline-block; width: 22px; border-top: 2px solid var(--edge-event); vertical-align: middle; margin-right: 6px; }
+.pm-legend .ln.q { border-top: 1.5px dashed var(--edge-up); }
+
+@media (prefers-reduced-motion: no-preference) { .btn, .pick, tr.link-row td, .node { transition: background 120ms ease-out; } }
+</style>
+
+<div class="proto" role="region" aria-label="Prototype controls">
+  <span><strong>Prototype</strong> · mock data for a fictional care group's finance office · nothing is saved</span>
+  <label for="viewer">Signed in as
+    <select id="viewer">
+      <option value="alice">Alice Perera (two seats: AP Accountant, Payroll Officer)</option>
+      <option value="fiona">Fiona Mendis (Finance Manager)</option>
+    </select>
+  </label>
+  <label for="classifier"><input type="checkbox" id="classifier"> Approval by message installed</label>
+  <label for="notes-toggle"><input type="checkbox" id="notes-toggle" checked> Show design notes</label>
+  <button class="btn small" id="reset" type="button">Reset data</button>
+</div>
+
+<header class="app-head">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Halden Assistant</div>
+  <nav class="top-nav" id="top-nav" aria-label="Main"></nav>
+  <div class="seat-switch" id="seat-switch"></div>
+</header>
+
+<div id="view"></div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3.1.1/build/d3-org-chart.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+<script>
+window.addEventListener("error", (e) => {
+  const v = document.getElementById("view");
+  if (v && !v.dataset.failed) { v.dataset.failed = "1"; v.innerHTML = '<div class="single"><div class="refusal" role="alert"><span class="code">JS</span><span class="detail"></span></div></div>'; v.querySelector(".detail").textContent = "The prototype failed to start: " + String(e.message || e.error); }
+});
+</script>
+<script>
+(() => {
+"use strict";
+
+// ── mock backend ────────────────────────────────────────────────────
+// Mirrors backend/agent/services/{org_chart,agent_seats,inbox,process}: the
+// response shapes of frontend/src/types/{org,inbox,process}.ts, the same
+// rules and the same refusal wording. In a real project none of this is client
+// code — the UI sends the request and shows what comes back.
+
+const NOW = Date.parse("2026-10-05T10:00:00Z");
+const H = 3600e3;
+const iso = (ms) => new Date(ms).toISOString();
+
+class ApiError extends Error {
+  constructor(status, detail, extra = {}) { super(detail); this.status = status; this.detail = detail; Object.assign(this, extra); }
+}
+const notFound = (what, id) => new ApiError(404, `${what} '${id}' not found`);
+const refused = (detail) => new ApiError(403, detail);
+const conflict = (detail) => new ApiError(409, detail);
+const invalid = (detail) => new ApiError(422, detail);
+
+const CAPS = {
+  "invoice:read": ["read", "Read one supplier invoice."],
+  "invoice:ingest": ["write", "File a supplier invoice received by email."],
+  "invoice:match": ["write", "Match an invoice to its purchase order and goods received note."],
+  "invoice:annotate": ["write", "Add a note to an invoice, such as a missing order number."],
+  "payment_run:prepare": ["write", "Prepare a payment run from matched invoices."],
+  "payment_run:add_invoice": ["write", "Add a matched invoice to the open payment run."],
+  "payment_run:release": ["irreversible", "Release a payment run to the bank. Money leaves and cannot be pulled back."],
+  "supplier_message:send": ["external", "Email a supplier."],
+  "payroll_input:read": ["read", "Read a period's payroll inputs: hours, starters, leavers, changes."],
+  "payroll_input:check": ["write", "Mark a payroll input checked, or flag it."],
+  "payroll:run": ["irreversible", "Run payroll for a period."],
+};
+const PLATFORM = ["org_chart:read", "org_agent:list", "org_agent:read", "org_agent:create", "org_agent:delegate", "org_agent:revoke",
+  "org_agent:set_condition", "org_agent:preauthorize", "org_agent:set_budget", "org_agent:set_deadline", "org_agent:subscribe",
+  "org_agent:unsubscribe", "org_agent:preview_move", "org_agent:move", "org_agent:retire", "org_agent:read_spend",
+  "inbox:list", "inbox:read", "inbox:decide", "inbox:message", "org_process:read_map", "org_process:read_case", "org_process:read_bottlenecks"];
+const CHART_ADMIN = ["org_position:create", "org_position:rename", "org_position:move", "org_position:retire", "org_holder:appoint",
+  "org_holder:end", "org_template:list", "org_template:read", "org_template:import", "authz_principal:list"];
+const PILES = [
+  { name: "invoice:unmatched", description: "Filed invoices not yet matched to an order." },
+  { name: "invoice:matched", description: "Matched invoices not yet in a payment run." },
+  { name: "payroll_input:unchecked", description: "Payroll inputs for the open period not yet checked." },
+];
+const TEMPLATES = [
+  ["accounting_firm", "Accounting firm", 13, 6, "A practice serving small and mid-sized clients: client service, bookkeeping, tax and payroll bureau work."],
+  ["adult_care", "Adult care provider", 21, 11, "A provider running several residential care homes: operations and the homes themselves, quality and compliance, finance."],
+  ["hospital", "Hospital", 14, 5, "A general hospital: clinical services, nursing, pharmacy, patient access and admissions, and finance and billing."],
+  ["hotel", "Hotel", 12, 6, "A full-service hotel: front office and reservations, housekeeping, food and beverage, revenue and finance."],
+  ["warehouse_distribution", "Warehouse and distribution", 12, 6, "A distribution centre: inbound, inventory, picking and packing, outbound and transport, and customer service."],
+].map(([key, name, positions, agent_seats, description]) => ({ key, name, version: 1, description, positions, agent_seats }));
+const TPL_DETAIL = {
+  accounting_firm: [
+    ["managing_partner", "Managing Partner", "human", null, null, ["partners"], "Runs the practice and answers for the quality of its work."],
+    ["client_services_partner", "Client Services Partner", "human", "managing_partner", null, ["partners", "client_services"], "Owns the client portfolio."],
+    ["client_manager", "Client Manager", "human", "client_services_partner", null, ["client_services"], "Manages a group of clients day to day."],
+    ["document_intake", "Document Intake", "agent", "client_manager", "intake_and_triage", [], "Receives clients' documents by email and files them."],
+    ["deadline_chasing", "Deadline Chasing", "agent", "client_manager", "chase_and_coordinate", [], "Chases clients for the records each deadline needs."],
+    ["bookkeeping_lead", "Bookkeeping Lead", "human", "client_services_partner", null, ["bookkeeping"], "Runs bookkeeping for clients."],
+    ["bank_reconciliation", "Bank Reconciliation", "agent", "bookkeeping_lead", "match_and_reconcile", [], "Reconciles clients' bank transactions with their books."],
+    ["tax_manager", "Tax Manager", "human", "managing_partner", null, ["tax"], "Prepares and reviews tax returns."],
+    ["return_preparation", "Return Preparation", "agent", "tax_manager", "match_and_reconcile", [], "Assembles the figures a return needs."],
+    ["payroll_bureau_manager", "Payroll Bureau Manager", "human", "managing_partner", null, ["payroll_bureau"], "Runs payroll for clients."],
+    ["payroll_input_checking", "Payroll Input Checking", "agent", "payroll_bureau_manager", "match_and_reconcile", [], "Checks each client's payroll inputs."],
+    ["practice_manager", "Practice Manager", "human", "managing_partner", null, ["practice_management"], "Runs the firm's own operations."],
+    ["client_onboarding", "Client Onboarding", "agent", "practice_manager", "intake_and_triage", [], "Collects what a new client must provide."],
+  ],
+};
+
+function seed() {
+  const P = (id, title, reports_to, seat_type, holders, extra = {}) => ({ id, title, reports_to, seat_type, holders, description: null, template_ref: null, retired_at: null, ...extra });
+  const db = {
+    people: {
+      alice: { id: "alice", name: "Alice Perera", email: "alice.perera@halden.example" },
+      fiona: { id: "fiona", name: "Fiona Mendis", email: "fiona.mendis@halden.example" },
+      dan: { id: "dan", name: "Dan Wright", email: "dan.wright@halden.example" },
+      mei: { id: "mei", name: "Mei Tan", email: "mei.tan@halden.example" },
+      sam: { id: "sam", name: "Sam Kularatne", email: "sam.kularatne@halden.example" },
+      nadia: { id: "nadia", name: "Nadia Rahman", email: "nadia.rahman@halden.example" },
+    },
+    positions: [
+      P("md", "Managing Director", null, "human", ["dan"]),
+      P("ops", "Care Operations Director", "md", "human", ["mei"]),
+      P("fm", "Finance Manager", "md", "human", ["fiona"]),
+      P("ap", "AP Accountant", "fm", "human", ["alice"]),
+      P("pay", "Payroll Officer", "fm", "human", ["alice"]),
+      P("cc", "Credit Control", "fm", "human", []),
+      P("a-intake", "AP Intake", "ap", "agent", ["agent-intake"]),
+      P("a-match", "AP Matching", "ap", "agent", ["agent-match"]),
+      P("a-prep", "AP Payment Preparation", "ap", "agent", ["agent-prep"]),
+      P("a-chase", "AP Chasing", "ap", "agent", ["agent-chase"]),
+      P("a-pic", "Payroll Input Checking", "pay", "agent", ["agent-pic"]),
+    ],
+    seatCaps: {
+      md: [...PLATFORM, ...CHART_ADMIN, ...Object.keys(CAPS)],
+      fm: [...PLATFORM, ...CHART_ADMIN, "invoice:read", "payment_run:prepare", "payment_run:release", "payroll_input:read", "payroll:run"],
+      ap: [...PLATFORM, "invoice:read", "invoice:ingest", "invoice:match", "invoice:annotate", "payment_run:prepare", "payment_run:add_invoice", "payment_run:release", "supplier_message:send"],
+      pay: [...PLATFORM, "payroll_input:read", "payroll_input:check", "supplier_message:send"],
+      cc: [...PLATFORM, "invoice:read", "supplier_message:send"],
+      ops: [...PLATFORM],
+    },
+    agents: {
+      "a-intake": { delegated: { "invoice:ingest": {} }, subscriptions: [], budgets: [], deadline: 24 },
+      "a-match": { delegated: { "invoice:read": {}, "invoice:match": {}, "invoice:annotate": {} },
+        subscriptions: [{ event_key: "invoice.ingest.succeeded", filter: null, filter_description: null, pile: "invoice:unmatched", stuck_after_hours: 24 }], budgets: [], deadline: 24 },
+      "a-prep": { delegated: { "invoice:read": {}, "payment_run:add_invoice": {},
+          "payment_run:prepare": { condition: "args.total <= 25000 && week.payment_total + args.total <= 50000", description: "Runs of up to 25,000, and at most 50,000 a week" },
+          "payment_run:release": {} },
+        subscriptions: [{ event_key: "invoice.match.succeeded", filter: null, filter_description: null, pile: "invoice:matched", stuck_after_hours: 48 }],
+        budgets: [{ metric: "payment_total", period: "week", cap: 50000, warn_at: 0.8 }], deadline: 8 },
+      "a-chase": { delegated: { "invoice:read": {}, "supplier_message:send": { condition: "facts.supplier_on_record", description: "Only to suppliers on record", preauthorized: true } },
+        subscriptions: [{ event_key: "invoice.annotate.succeeded", filter: "body.reason == 'missing_po'", filter_description: "When an invoice is noted as missing its order number", pile: null, stuck_after_hours: null }],
+        budgets: [{ metric: "messages_sent", period: "month", cap: 400, warn_at: 0.8 }], deadline: 24 },
+      "a-pic": { delegated: { "payroll_input:read": {}, "payroll_input:check": {} }, subscriptions: [], budgets: [], deadline: 24 },
+    },
+    ledger: {
+      "a-prep": { payment_total: { day: 0, week: 31200, month: 86450 } },
+      "a-chase": { messages_sent: { day: 14, week: 77, month: 322 } },
+      "a-match": { invoices_matched: { day: 9, week: 61, month: 212 } },
+    },
+    items: [
+      item("i1", "confirmation", "payment_run:release is irreversible: a person confirms it before it runs", "ap", "a-prep", "payment_run:RUN-1007", NOW - 2 * H, NOW + 6 * H,
+        [prop(1, "payment_run:release", { run_id: "RUN-1007", invoices: 12, total: 18420.5, currency: "LKR", value_date: "2026-10-07" }, "agent-prep", null, NOW - 2 * H)],
+        [msg(1, "system", null, "Stopped by the gate: payment_run:release is irreversible: a person confirms it before it runs", null, NOW - 2 * H)],
+        [trail(NOW - 2 * H - 60e3, "payment_run:prepare", "succeeded", "agent-prep", null), trail(NOW - 2 * H, "payment_run:release", "failed", "agent-prep", "ConfirmationRequired")]),
+      item("i2", "beyond_limits", "payment_run:prepare is beyond your limits: Runs of up to 25,000, and at most 50,000 a week", "ap", "a-prep", "payment_run:RUN-1008", NOW - 5 * H, NOW + 3 * H,
+        [prop(1, "payment_run:prepare", { run_id: "RUN-1008", invoices: 9, total: 38200 }, "agent-prep", null, NOW - 5 * H),
+         prop(2, "payment_run:prepare", { run_id: "RUN-1008", invoices: 7, total: 24950 }, "agent-prep", "Split: the two Ceylon Linen invoices (13,250) wait for next week's run.", NOW - 1 * H)],
+        [msg(1, "system", null, "Stopped by the gate: payment_run:prepare is beyond your limits: Runs of up to 25,000, and at most 50,000 a week", null, NOW - 5 * H),
+         msg(2, "agent", "agent-prep", "Nine invoices are due this week, 38,200 in total. That is over my limit for one run.", null, NOW - 5 * H),
+         msg(3, "person", "alice", "Can you keep it under the limit and move the Ceylon Linen ones to next week?", 1, NOW - 90 * 60e3),
+         msg(4, "agent", "agent-prep", "Done — version 2 leaves out the two Ceylon Linen invoices. 7 invoices, 24,950.", null, NOW - 1 * H),
+         msg(5, "system", null, "The agent proposed version 2", null, NOW - 1 * H)],
+        [trail(NOW - 5 * H, "payment_run:prepare", "failed", "agent-prep", "BeyondLimits")]),
+      item("i3", "question", "Invoice 4512: billed quantity is more than ordered", "ap", "a-match", "invoice:4512", NOW - 3 * H, NOW + 21 * H, [],
+        [msg(1, "agent", "agent-match", "Ceylon Linen invoice 4512 bills 132 bath towels; order PO-7781 and the goods received note show 120. Should I match it for the 120 received and note the difference, or hold it for you?", null, NOW - 3 * H)], []),
+      item("i4", "budget", "AP Chasing has used 80% of its messages_sent budget for this month", "ap", "a-chase", null, NOW - 26 * H, NOW + 46 * H, [],
+        [msg(1, "system", null, "AP Chasing has sent 322 of 400 supplier messages this month. It stops at 400 and asks you.", null, NOW - 26 * H)], []),
+      item("i5", "stuck", "3 cases have waited in invoice:unmatched longer than 24 hours", "ap", "a-match", null, NOW - 1 * H, NOW + 23 * H, [],
+        [msg(1, "system", null, "AP Matching has 3 invoices that have waited more than 24 hours to be matched: invoice:4490, invoice:4493, invoice:4497.", null, NOW - 1 * H)], []),
+      item("i6", "confirmation", "payment_run:release is irreversible: a person confirms it before it runs", "ap", "a-prep", "payment_run:RUN-1005", NOW - 50 * H, NOW - 42 * H,
+        [prop(1, "payment_run:release", { run_id: "RUN-1005", invoices: 15, total: 22110, currency: "LKR", value_date: "2026-09-30" }, "agent-prep", null, NOW - 50 * H)],
+        [msg(1, "system", null, "Stopped by the gate: payment_run:release is irreversible: a person confirms it before it runs", null, NOW - 50 * H)], [], "approved",
+        [{ version: 1, executed_by: "alice", outcome: "succeeded", failure: null, result: { released: "RUN-1005" }, executed_at: iso(NOW - 46 * H) }]),
+      item("i7", "confirmation", "payment_run:release is irreversible: a person confirms it before it runs", "fm", "a-prep", "payment_run:RUN-1006", NOW - 30 * H, NOW + 16 * H,
+        [prop(1, "payment_run:release", { run_id: "RUN-1006", invoices: 4, total: 6380, currency: "LKR", value_date: "2026-10-03" }, "agent-prep", null, NOW - 30 * H)],
+        [msg(1, "system", null, "Stopped by the gate: payment_run:release is irreversible: a person confirms it before it runs", null, NOW - 30 * H),
+         msg(2, "system", null, "Not decided by its deadline — moved to the seat above", null, NOW - 22 * H)], []),
+      item("i8", "vacancy", "Credit Control is vacant — its items come to you", "fm", null, null, NOW - 72 * H, NOW + 96 * H, [],
+        [msg(1, "system", null, "Credit Control has no holder. Items addressed to it come to the Finance Manager until someone is appointed.", null, NOW - 72 * H)], []),
+      item("i9", "question", "Starter Nimal Jayasuriya has no tax code on file", "pay", "a-pic", "payroll_input:2026-10", NOW - 4 * H, NOW + 20 * H, [],
+        [msg(1, "agent", "agent-pic", "Starter Nimal Jayasuriya (Care Assistant, Kandy home) has no tax code for October. Should I flag the input for HR, or use the emergency code?", null, NOW - 4 * H)], []),
+    ],
+    journal: {
+      "invoice:4471": [
+        step("invoice:4471", [], "invoice:ingest", "AP Intake", "agent", null, NOW - 30 * H),
+        step("invoice:4471", [], "invoice:match", "AP Matching", "agent", null, NOW - 29 * H),
+        step("payment_run:RUN-1008", ["invoice:4471"], "payment_run:add_invoice", "AP Payment Preparation", "agent", null, NOW - 6 * H),
+      ],
+      "invoice:4512": [
+        step("invoice:4512", [], "invoice:ingest", "AP Intake", "agent", null, NOW - 4 * H),
+        step("invoice:4512", [], "invoice:annotate", "AP Matching", "agent", null, NOW - 3 * H),
+        step("supplier:(not visible to you)", ["invoice:4512"], "supplier_message:send", "AP Chasing", "agent", null, NOW - 2.5 * H),
+      ],
+      "payment_run:RUN-1005": [
+        step("payment_run:RUN-1005", [], "payment_run:prepare", "AP Payment Preparation", "agent", null, NOW - 51 * H),
+        step("payment_run:RUN-1005", [], "payment_run:release", "AP Accountant", "human", "i6", NOW - 46 * H),
+      ],
+    },
+    refusals: {
+      "payment_run:RUN-1008": [{ occurred_at: iso(NOW - 5 * H), capability: "payment_run:prepare", actor_kind: "agent", failure: "BeyondLimits" }],
+      "payment_run:RUN-1007": [{ occurred_at: iso(NOW - 2 * H), capability: "payment_run:release", actor_kind: "agent", failure: "ConfirmationRequired" }],
+    },
+    working: { "invoice:4497": [{ seat: "AP Matching", since: iso(NOW - 4 * 60e3) }] },
+  };
+  return db;
+}
+function item(id, kind, title, addressed_to, raised_by_seat, case_ref, created, deadline, proposals, messages, trailRows, state = "open", executions = []) {
+  return { id, kind, title, addressed_to, raised_by_seat, case_ref, created_at: iso(created), deadline: iso(deadline), proposals, messages, what_the_agent_did: trailRows, state, executions };
+}
+function prop(version, capability, args, by, reasons, at) { return { version, capability, arguments: args, executable: true, reasons, proposed_by: by, created_at: iso(at) }; }
+function msg(seq, author_kind, author_id, body, version_seen, at) { return { seq, author_kind, author_id, body, version_seen, created_at: iso(at) }; }
+function trail(at, capability, outcome, actor_id, failure) { return { occurred_at: iso(at), capability, outcome, actor_id, actor_kind: "agent", failure }; }
+function step(caseRef, related, capability, seat, actor_kind, item_id, at) { return { case: caseRef, related, capability, seat, actor_kind, item_id, approval_message: item_id ? 2 : null, at: iso(at) }; }
+
+let db = seed();
+let viewer = "alice";
+const tokens = { alice: null, fiona: "fm" };   // the seat a person's token names
+
+// what a request acts as: get_principal's choose_seat
+function held(person) { return db.positions.filter((p) => !p.retired_at && p.holders.includes(person)).map((p) => p.id); }
+function actingSeat() {
+  const seats = held(viewer), chosen = tokens[viewer];
+  if (chosen && seats.includes(chosen)) return chosen;
+  if (seats.length <= 1) return seats[0] || null;
+  throw new ApiError(409, "you hold several seats — choose one to act in", { code: "seat_required" });
+}
+const pos = (id) => db.positions.find((p) => p.id === id);
+const capsOf = (seat) => new Set(seat && db.seatCaps[seat] || []);
+function can(cap) { try { return capsOf(actingSeat()).has(cap); } catch { return false; } }
+function need(cap) { if (!capsOf(actingSeat()).has(cap)) throw new ApiError(403, "not permitted", { capability: cap }); }
+function beneath(id, ancestor) { let p = pos(id); while (p && p.reports_to) { if (p.reports_to === ancestor) return true; p = pos(p.reports_to); } return false; }
+function managedAgent(seatId, action) {
+  const p = pos(seatId);
+  if (!p || p.seat_type !== "agent" || p.retired_at) throw notFound("agent seat", seatId);
+  if (!beneath(seatId, actingSeat())) throw refused(`cannot ${action}: you do not manage that agent seat`);
+  return p;
+}
+function effective(seatId) {
+  const a = db.agents[seatId], parentCaps = capsOf(pos(seatId).reports_to);
+  return Object.keys(a.delegated).filter((k) => parentCaps.has(k));
+}
+function hears(capsList, eventKey) {
+  const [res, action, outcome] = eventKey.split(".");
+  if (capsList.includes(`${res}:${action}`)) return true;
+  return outcome === "succeeded" && capsList.some((k) => k.startsWith(res + ":") && CAPS[k] && CAPS[k][0] === "read");
+}
+const EVENTS = Object.keys(CAPS).flatMap((k) => { const [r, a] = k.split(":"); return [`${r}.${a}.succeeded`, `${r}.${a}.failed`]; });
+
+const api = {
+  mySeats() {
+    const seats = held(viewer).map((id) => ({ id, title: pos(id).title })).sort((a, b) => a.title.localeCompare(b.title));
+    const c = tokens[viewer];
+    return { seats, chosen: c && seats.some((s) => s.id === c) ? c : null };
+  },
+  chooseSeat(seat) {
+    if (!held(viewer).includes(seat)) throw refused("you do not hold that seat");
+    tokens[viewer] = seat; return { seat_id: seat, token: "…" };
+  },
+  chart() {
+    need("org_chart:read");
+    return db.positions.map((p) => ({ ...p, holders: p.holders.map((h) => db.people[h] ? { id: h, kind: "human", email: db.people[h].email, since: iso(NOW - 400 * H) } : { id: h, kind: "agent", email: null, since: iso(NOW - 300 * H) }) }));
+  },
+  createPosition(title, reports_to) {
+    need("org_position:create");
+    if (!title.trim()) throw refused("a position needs a title");
+    const parent = pos(reports_to);
+    if (!parent || parent.retired_at) throw notFound("position", reports_to);
+    if (parent.seat_type === "agent") throw refused("cannot place a position beneath it: that is an agent seat");
+    const me = actingSeat();
+    if (reports_to !== me && !beneath(reports_to, me)) throw refused("cannot create a position here: it would be placed outside your part of the chart");
+    const id = "p" + Math.random().toString(36).slice(2, 7);
+    db.positions.push({ id, title: title.trim(), reports_to, seat_type: "human", holders: [], description: null, template_ref: null, retired_at: null });
+    return { id, title: title.trim(), reports_to };
+  },
+  appoint(position, person) {
+    need("org_holder:appoint");
+    const p = pos(position);
+    if (!p || p.retired_at) throw notFound("position", position);
+    if (!beneath(position, actingSeat())) throw refused("cannot appoint here: the position is not beneath your seat");
+    if (p.holders.includes(person)) throw conflict("that person already holds this position");
+    p.holders.push(person); return { position_id: position, holder_id: person };
+  },
+  retirePosition(position) {
+    need("org_position:retire");
+    const p = pos(position);
+    if (!beneath(position, actingSeat())) throw refused("cannot retire this position: the position is not beneath your seat");
+    if (db.positions.some((c) => c.reports_to === position && !c.retired_at)) throw refused("cannot retire a position with live positions beneath it");
+    p.retired_at = iso(NOW); p.holders = [];
+  },
+  principals(q) {
+    need("authz_principal:list");
+    return Object.values(db.people).filter((p) => p.email.startsWith(q.toLowerCase())).slice(0, 50);
+  },
+  templates() { need("org_template:list"); return TEMPLATES; },
+  template(key) {
+    need("org_template:read");
+    const t = TEMPLATES.find((x) => x.key === key); if (!t) throw notFound("template", key);
+    const rows = TPL_DETAIL[key] || TPL_DETAIL.accounting_firm.slice(0, t.positions);
+    return { ...t, positions: rows.map(([k, title, seat_type, reports_to, pattern, suggested_groups, description]) => ({ key: k, title, seat_type, reports_to, pattern, suggested_groups, description, responsibilities: [] })) };
+  },
+  importTemplate(key, attach_to) {
+    need("org_template:import");
+    const t = api.template(key);
+    const me = actingSeat();
+    if (attach_to !== me && !beneath(attach_to, me)) throw refused("cannot import here: it would be placed outside your part of the chart");
+    if (t.positions.some((p) => p.seat_type === "agent") && !can("org_agent:create")) throw refused("this template opens agent seats, which needs org_agent:create");
+    const ids = {};
+    const created = t.positions.map((tp) => {
+      const id = "t" + Math.random().toString(36).slice(2, 7); ids[tp.key] = id;
+      db.positions.push({ id, title: tp.title, reports_to: tp.reports_to ? ids[tp.reports_to] : attach_to, seat_type: tp.seat_type, holders: tp.seat_type === "agent" ? ["agent-" + id] : [], description: tp.description, template_ref: `${key}@1:${tp.key}`, retired_at: null });
+      if (tp.seat_type === "agent") db.agents[id] = { delegated: {}, subscriptions: [], budgets: [], deadline: 24 };
+      return { key: tp.key, id, title: tp.title, seat_type: tp.seat_type, suggested_groups: tp.suggested_groups };
+    });
+    return { template: `${key}@1`, branch: t.positions[0].key, created };
+  },
+  agents() {
+    need("org_agent:list");
+    const me = actingSeat();
+    return db.positions.filter((p) => p.seat_type === "agent" && !p.retired_at && beneath(p.id, me)).map((p) => api._seat(p));
+  },
+  _seat(p) {
+    const a = db.agents[p.id];
+    const limits = Object.fromEntries(Object.entries(a.delegated).filter(([, d]) => d.condition).map(([k, d]) => [k, { condition: d.condition, description: d.description }]));
+    return { id: p.id, title: p.title, reports_to: p.reports_to, agent_id: p.holders[0] || null, fabric_name: "seat_" + p.id, delegated: Object.keys(a.delegated).sort(), limits };
+  },
+  agent(id) {
+    need("org_agent:read");
+    const p = managedAgent(id, "read this agent seat"), a = db.agents[id];
+    const eff = effective(id), parentCaps = [...capsOf(p.reports_to)];
+    const spent = (b) => (db.ledger[id] && db.ledger[id][b.metric] && db.ledger[id][b.metric][b.period]) || 0;
+    return { ...api._seat(p), budgets: a.budgets.map((b) => ({ ...b, spent: spent(b) })), subscriptions: a.subscriptions,
+      subscribable: EVENTS.filter((e) => !a.subscriptions.some((s) => s.event_key === e) && hears(eff, e)), piles: PILES,
+      effective: eff.sort(), delegable: parentCaps.filter((k) => CAPS[k] && !a.delegated[k]).sort(), deadline: a.deadline };
+  },
+  delegate(id, cap) {
+    need("org_agent:delegate"); const p = managedAgent(id, "delegate to this agent seat");
+    if (!capsOf(p.reports_to).has(cap)) throw refused(`cannot delegate ${cap}: the seat above does not hold it`);
+    db.agents[id].delegated[cap] = {};
+  },
+  revoke(id, cap) {
+    need("org_agent:revoke"); managedAgent(id, "revoke from this agent seat");
+    if (!db.agents[id].delegated[cap]) throw notFound("delegation", cap);
+    delete db.agents[id].delegated[cap];
+  },
+  setCondition(id, cap, condition, description) {
+    need("org_agent:set_condition"); managedAgent(id, "limit this agent seat");
+    const d = db.agents[id].delegated[cap]; if (!d) throw notFound("delegation", cap);
+    if (condition !== null) {
+      if (!description || !description.trim()) throw invalid("a condition needs the plain-language sentence it was approved as");
+      const err = celError(condition); if (err) throw invalid(`the condition cannot be used: ${err}`);
+    }
+    d.condition = condition; d.description = condition === null ? null : description.trim();
+    return { seat_id: id, capability: cap, condition, description: d.description };
+  },
+  preauthorize(id, cap, on) {
+    need("org_agent:preauthorize"); managedAgent(id, "pre-authorize for this agent seat");
+    if (!CAPS[cap] || CAPS[cap][0] !== "external") throw refused(`only an external capability can be pre-authorized, and ${cap} is not one`);
+    db.agents[id].delegated[cap].preauthorized = on;
+  },
+  setBudget(id, metric, period, cap, warn_at) {
+    need("org_agent:set_budget"); managedAgent(id, "set a budget for this agent seat");
+    if (!/^[a-z][a-z0-9_]*$/.test(metric)) throw invalid(`metric '${metric}' must be lowercase snake_case`);
+    const list = db.agents[id].budgets, i = list.findIndex((b) => b.metric === metric && b.period === period);
+    if (cap === null) { if (i >= 0) list.splice(i, 1); return; }
+    if (!(cap > 0)) throw invalid("a budget's cap must be more than zero — clear it to remove it");
+    if (!(warn_at > 0 && warn_at <= 1)) throw invalid("the warning threshold is a share of the cap, above 0 and at most 1");
+    const b = { metric, period, cap, warn_at }; if (i >= 0) list[i] = b; else list.push(b);
+  },
+  setDeadline(id, hours) {
+    need("org_agent:set_deadline"); managedAgent(id, "set this agent seat's deadline");
+    if (!(hours >= 1 && hours <= 2160)) throw refused("an item deadline is between 1 hour and 90 days");
+    db.agents[id].deadline = hours;
+  },
+  subscribe(id, body) {
+    need("org_agent:subscribe"); managedAgent(id, "subscribe this agent seat");
+    if (body.filter && !(body.filter_description || "").trim()) throw invalid("a filter needs the plain-language sentence it was approved as");
+    if (body.filter) { const err = celError(body.filter); if (err) throw invalid(`the filter cannot be used: ${err}`); }
+    if (body.stuck_after_hours != null && (!body.pile || body.stuck_after_hours < 1)) throw invalid("a stuck deadline needs a pile, and at least one hour");
+    if (!EVENTS.includes(body.event_key)) throw notFound("event type", body.event_key);
+    const subs = db.agents[id].subscriptions;
+    if (subs.some((s) => s.event_key === body.event_key)) throw conflict(`this seat already works on ${body.event_key}`);
+    if (!hears(effective(id), body.event_key)) throw refused(`this seat could not hear ${body.event_key}: delegate it a read capability on ${body.event_key.split(".")[0]} first`);
+    subs.push({ event_key: body.event_key, filter: body.filter || null, filter_description: body.filter ? body.filter_description.trim() : null, pile: body.pile || null, stuck_after_hours: body.stuck_after_hours ?? null });
+  },
+  unsubscribe(id, key) {
+    need("org_agent:unsubscribe"); managedAgent(id, "unsubscribe this agent seat");
+    const subs = db.agents[id].subscriptions, i = subs.findIndex((s) => s.event_key === key);
+    if (i < 0) throw notFound("subscription", key); subs.splice(i, 1);
+  },
+  movePreview(id, to) {
+    need("org_agent:preview_move"); const p = managedAgent(id, "move this agent seat");
+    const target = pos(to);
+    if (!target || target.seat_type !== "human") throw refused("an agent seat reports to a human seat, never to another agent");
+    const me = actingSeat();
+    if (to !== me && !beneath(to, me)) throw refused("cannot move this agent seat there: it would be placed outside your part of the chart");
+    const parentCaps = capsOf(to);
+    return { id, reports_to: to, would_lose: Object.keys(db.agents[id].delegated).filter((k) => !parentCaps.has(k)).sort(), from: p.reports_to };
+  },
+  move(id, to) {
+    need("org_agent:move"); const prev = api.movePreview(id, to);
+    prev.would_lose.forEach((k) => delete db.agents[id].delegated[k]);
+    pos(id).reports_to = to; return { id, reports_to: to, lost: prev.would_lose };
+  },
+  retireAgent(id) {
+    need("org_agent:retire"); const p = managedAgent(id, "retire this agent seat");
+    p.retired_at = iso(NOW); p.holders = [];
+  },
+  createAgent(title) {
+    need("org_agent:create");
+    if (!title.trim()) throw refused("an agent seat needs a title");
+    const id = "a" + Math.random().toString(36).slice(2, 7), me = actingSeat();
+    db.positions.push({ id, title: title.trim(), reports_to: me, seat_type: "agent", holders: ["agent-" + id], description: null, template_ref: null, retired_at: null });
+    db.agents[id] = { delegated: {}, subscriptions: [], budgets: [], deadline: 24 };
+    return { id };
+  },
+  spend(period) {
+    need("org_agent:read_spend");
+    const me = actingSeat(), seats = [], totals = {};
+    for (const p of db.positions.filter((x) => x.seat_type === "agent" && !x.retired_at && beneath(x.id, me))) {
+      const l = db.ledger[p.id]; if (!l) continue;
+      const spent = {};
+      for (const [m, per] of Object.entries(l)) {
+        const b = db.agents[p.id].budgets.find((x) => x.metric === m && x.period === period);
+        spent[m] = { amount: per[period], cap: b ? b.cap : null }; totals[m] = (totals[m] || 0) + per[period];
+      }
+      seats.push({ id: p.id, title: p.title, spent });
+    }
+    return { period, seats, totals };
+  },
+  covered() {   // the caller's seat and every vacant human seat beneath it with no occupied seat between (INBOX.md §7)
+    const me = actingSeat(), out = [me];
+    const walk = (id) => db.positions.filter((p) => p.reports_to === id && p.seat_type === "human" && !p.holders.length && !p.retired_at).forEach((p) => { out.push(p.id); walk(p.id); });
+    walk(me); return out;
+  },
+  inbox(state) {
+    need("inbox:list"); const seats = api.covered();
+    return db.items.filter((i) => seats.includes(i.addressed_to) && (state === "all" || i.state === state))
+      .sort((a, b) => a.deadline.localeCompare(b.deadline)).map(summary);
+  },
+  item(id) {
+    need("inbox:read");
+    const i = db.items.find((x) => x.id === id);
+    if (!i || !api.covered().includes(i.addressed_to)) throw notFound("item", id);
+    return { ...summary(i), proposals: i.proposals, messages: i.messages, executions: i.executions, what_the_agent_did: i.what_the_agent_did };
+  },
+  decide(id, decision, version, args, note) {
+    need("inbox:decide");
+    const i = db.items.find((x) => x.id === id);
+    if (!i || !api.covered().includes(i.addressed_to)) throw notFound("item", id);
+    if (i.state !== "open") throw conflict(`this item is already ${i.state}`);
+    if (decision === "reject" || decision === "take_over") {
+      i.state = decision === "reject" ? "rejected" : "taken_over";
+      i.messages.push(msg(i.messages.length + 1, "system", null, `${decision === "reject" ? "Rejected" : "Taken over"} by ${db.people[viewer].name}${note ? ": " + note : ""}`, null, NOW));
+      return { id, state: i.state };
+    }
+    const cur = i.proposals[i.proposals.length - 1];
+    if (!cur) throw refused("there is nothing to approve — answer it, or take it over");
+    if (version !== cur.version) throw conflict(`the proposal is now version ${cur.version} — review it before deciding`);
+    if (decision === "correct") {
+      if (!args) throw invalid("a correction needs the corrected arguments");
+      i.proposals.push(prop(cur.version + 1, cur.capability, args, viewer, note || null, NOW));
+    }
+    return execute(i);
+  },
+  message(id, body, version_seen) {
+    need("inbox:message");
+    const i = db.items.find((x) => x.id === id);
+    if (!i || !api.covered().includes(i.addressed_to)) throw notFound("item", id);
+    if (!body.trim()) throw refused("a message cannot be empty");
+    if (i.state !== "open") throw conflict(`this item is already ${i.state}`);
+    const seq = i.messages.length + 1;
+    i.messages.push(msg(seq, "person", viewer, body.trim(), version_seen, NOW));
+    if (!classifierOn) return { seq, verdict: null, state: "open" };
+    const verdict = /\b(ok|okay|yes|approve[d]?|go ahead|pay it|release it)\b/i.test(body) ? "approve" : /\b(no|reject|don't|do not|stop)\b/i.test(body) ? "reject" : "neither";
+    if (verdict === "reject") { i.state = "rejected"; return { seq, verdict, state: "rejected" }; }
+    if (verdict !== "approve" || !i.proposals.length) return { seq, verdict, state: "open" };
+    const cur = i.proposals[i.proposals.length - 1];
+    if (version_seen !== cur.version) {
+      i.messages.push(msg(seq + 1, "system", null, `Your message approved version ${version_seen}, but the proposal is now version ${cur.version} — nothing was run. Review it and confirm.`, null, NOW));
+      return { seq, verdict, state: "open", stale: true };
+    }
+    return { seq, verdict, ...execute(i) };
+  },
+  agentRevises(id) {   // prototype only: what an agent's inbox:reply with arguments does
+    const i = db.items.find((x) => x.id === id), cur = i.proposals[i.proposals.length - 1];
+    const args = { ...cur.arguments, invoices: Math.max(1, (cur.arguments.invoices || 2) - 1), total: Math.round((cur.arguments.total || 1000) * 0.92) };
+    i.proposals.push(prop(cur.version + 1, cur.capability, args, i.proposals[0].proposed_by, "Revised: one invoice was credited by the supplier this morning.", NOW));
+    i.messages.push(msg(i.messages.length + 1, "agent", i.proposals[0].proposed_by, "One invoice was credited this morning, so I've taken it out.", null, NOW));
+    i.messages.push(msg(i.messages.length + 1, "system", null, `The agent proposed version ${cur.version + 1}`, null, NOW));
+  },
+  processMap() {
+    need("org_process:read_map");
+    const me = actingSeat();
+    const seats = db.positions.filter((p) => !p.retired_at && (p.id === me || beneath(p.id, me)));
+    const nodes = seats.map((p) => ({ id: p.id, title: p.title, seat_type: p.seat_type, reports_to: p.reports_to, vacant: p.seat_type === "human" && !p.holders.length }));
+    const capsBy = Object.fromEntries(seats.map((p) => [p.id, p.seat_type === "agent" ? effective(p.id) : [...capsOf(p.id)]]));
+    const edges = [];
+    for (const p of seats.filter((s) => s.seat_type === "agent")) {
+      for (const s of db.agents[p.id].subscriptions) {
+        const cap = s.event_key.split(".").slice(0, 2).join(":");
+        const producers = seats.filter((x) => x.id !== p.id && capsBy[x.id].includes(cap)).map((x) => x.id);
+        (producers.length ? producers : ["outside"]).forEach((from) => edges.push({ from, to: p.id, kind: "event", event: s.event_key, label: s.filter_description }));
+      }
+    }
+    for (const p of seats.filter((s) => s.seat_type === "agent")) {
+      edges.push({ from: p.id, to: p.reports_to, kind: "escalation", label: "asks up" });
+      for (const [k, d] of Object.entries(db.agents[p.id].delegated).sort()) {
+        if (d.condition) edges.push({ from: p.id, to: p.reports_to, kind: "limit", capability: k, label: d.description });
+        const risk = CAPS[k] && CAPS[k][0];
+        if (risk === "irreversible" || (risk === "external" && !d.preauthorized)) edges.push({ from: p.id, to: p.reports_to, kind: "confirm", capability: k, label: `${k} — ${risk}, a person confirms` });
+      }
+    }
+    return { nodes, edges };
+  },
+  caseView(ref) {
+    need("org_process:read_case");
+    const res = ref.split(":")[0];
+    if (!capsOf(actingSeat()).has(res + ":read") && !(res === "payment_run" && can("payment_run:prepare"))) throw notFound("case", ref);
+    const history = [...(db.journal[ref] || []), ...Object.values(db.journal).flat().filter((s) => s.related.includes(ref) && !(db.journal[ref] || []).includes(s))]
+      .sort((a, b) => a.at.localeCompare(b.at));
+    if (!history.length && !db.refusals[ref] && !db.items.some((i) => i.case_ref === ref)) throw notFound("case", ref);
+    const items = db.items.filter((i) => i.case_ref === ref).map((i) => ({ id: i.id, kind: i.kind, title: i.title, state: i.state, waiting_on: pos(i.addressed_to).title, deadline: i.deadline, overdue: i.state === "open" && Date.parse(i.deadline) < NOW }));
+    return { case: ref, history, refusals: db.refusals[ref] || [], items, working_now: db.working[ref] || [],
+      where: { last_step: history.length ? history[history.length - 1].capability : null, waiting_on: [...new Set(items.filter((i) => i.state === "open").map((i) => i.waiting_on))].sort() } };
+  },
+  bottlenecks() {
+    need("org_process:read_bottlenecks");
+    const me = actingSeat();
+    const seats = db.positions.filter((p) => !p.retired_at && (p.id === me || beneath(p.id, me)));
+    const LOAD = { "invoice:unmatched": [11, 3, NOW - 41 * H], "invoice:matched": [7, 0, NOW - 20 * H] };
+    const piles = seats.filter((p) => p.seat_type === "agent").flatMap((p) => db.agents[p.id].subscriptions.filter((s) => s.pile).map((s) => {
+      const [waiting, stuck, oldest] = LOAD[s.pile] || [0, 0, null];
+      return { seat: p.title, pile: s.pile, waiting, more: false, stuck: s.stuck_after_hours == null ? null : stuck, oldest: oldest ? iso(oldest) : null };
+    }));
+    const counts = {};
+    db.items.filter((i) => i.state === "open" && seats.some((s) => s.id === i.addressed_to)).forEach((i) => {
+      const k = pos(i.addressed_to).title + "|" + i.kind;
+      counts[k] = counts[k] || { title: pos(i.addressed_to).title, kind: i.kind, open: 0, overdue: 0 };
+      counts[k].open++; if (Date.parse(i.deadline) < NOW) counts[k].overdue++;
+    });
+    return { piles, items: Object.values(counts).sort((a, b) => a.title.localeCompare(b.title) || a.kind.localeCompare(b.kind)) };
+  },
+};
+function summary(i) {
+  return { id: i.id, kind: i.kind, title: i.title, case_ref: i.case_ref, state: i.state, deadline: i.deadline, created_at: i.created_at,
+    raised_by_seat: i.raised_by_seat ? pos(i.raised_by_seat).title : null, raised_by_seat_id: i.raised_by_seat,
+    version: i.proposals.length ? i.proposals[i.proposals.length - 1].version : null, addressed_to_title: pos(i.addressed_to).title };
+}
+function execute(i) {
+  const cur = i.proposals[i.proposals.length - 1];
+  if (!capsOf(actingSeat()).has(cur.capability)) {   // approved, but not yours to do: up it goes
+    const up = pos(i.addressed_to).reports_to;
+    i.messages.push(msg(i.messages.length + 1, "system", null, "Approved, but you cannot do this yourself — moved to the seat above", null, NOW));
+    i.addressed_to = up; return { id: i.id, state: "open", escalated: true };
+  }
+  const result = cur.capability === "payment_run:release" ? { released: cur.arguments.run_id } : { ok: true, ...cur.arguments };
+  i.state = "approved";
+  i.executions.push({ version: cur.version, executed_by: viewer, outcome: "succeeded", failure: null, result, executed_at: iso(NOW) });
+  i.messages.push(msg(i.messages.length + 1, "system", null, `Version ${cur.version} approved and run by ${db.people[viewer].name}`, null, NOW));
+  return { id: i.id, state: "approved", version: cur.version, result };
+}
+function celError(expr) {
+  if (!expr.trim()) return "an empty expression";
+  let depth = 0; for (const ch of expr) { if (ch === "(") depth++; if (ch === ")") depth--; if (depth < 0) break; }
+  if (depth !== 0) return "unbalanced parentheses";
+  if (/[<>=!]=?\s*$|&&\s*$|\|\|\s*$/.test(expr.trim())) return "the expression ends in the middle of a comparison";
+  if (/\b(eval|import|exec)\b/.test(expr)) return "undeclared reference";
+  return null;
+}
+
+// ── helpers ─────────────────────────────────────────────────────────
+const ROBOT = '<svg class="robot" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="2.6" r="1.4" fill="currentColor"/><path d="M12 4v2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4.5" y="6.2" width="15" height="12.6" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.3" cy="11.6" r="1.6" fill="currentColor"/><circle cx="14.7" cy="11.6" r="1.6" fill="currentColor"/><path d="M9.6 15.4h4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.4 10.5v3.6M21.6 10.5v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (n) => Number(n).toLocaleString("en-GB", { maximumFractionDigits: 2 });
+let classifierOn = false;
+let toastTimer;
+function toast(text) { const t = $("#toast"); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2600); }
+function refusalHtml(err) {
+  return `<div class="refusal" role="alert"><span class="code">${err.status}</span><span class="detail">${esc(err.status === 404 ? "Not found." : err.detail)}${err.capability ? ` <code>${esc(err.capability)}</code>` : ""}</span><button class="btn small" type="button" data-dismiss>Dismiss</button></div>`;
+}
+function attempt(fn, slot, onDone, rerender = true) {
+  try { const r = fn(); if (onDone) onDone(r); if (rerender) render(); }
+  catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    if (err.code === "seat_required") { render(); return; }
+    slot.innerHTML = refusalHtml(err);
+    slot.querySelector("[data-dismiss]").onclick = () => (slot.innerHTML = "");
+  }
+}
+function capKey(key) { const [r, a] = key.split(":"); return `<span class="cap-key"><span class="res">${esc(r)}:</span>${esc(a)}</span>`; }
+const riskBadge = (k) => { const r = CAPS[k] ? CAPS[k][0] : "write"; return `<span class="badge risk-${r}">${r}</span>`; };
+const KIND = { beyond_limits: "Beyond limits", confirmation: "Confirm", question: "Question", budget: "Budget", vacancy: "Vacancy", stuck: "Stuck" };
+const kindBadge = (k) => `<span class="badge k-${k}">${KIND[k]}</span>`;
+function when(isoStr) {
+  const d = Date.parse(isoStr) - NOW, h = Math.round(Math.abs(d) / H);
+  const span = h >= 48 ? `${Math.round(h / 24)} days` : h >= 1 ? `${h} h` : `${Math.max(1, Math.round(Math.abs(d) / 60e3))} min`;
+  if (d < 0) return `<span class="overdue">overdue ${span}</span>`;
+  return `<span class="${d < 6 * H ? "soon" : ""}">in ${span}</span>`;
+}
+const ago = (isoStr) => { const h = (NOW - Date.parse(isoStr)) / H; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
+const clock = (isoStr) => new Date(isoStr).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+function caseChip(ref) {
+  if (!ref) return "";
+  if (ref.includes("(not visible to you)")) return `<span class="chip hidden-case" title="A record you cannot read">${esc(ref)}</span>`;
+  return `<a class="chip" href="#case-${encodeURIComponent(ref)}">${esc(ref)}</a>`;
+}
+const EVENT_WORDS = (k) => { const [r, a, o] = k.split("."); return `${o === "failed" ? "When " + r.replace(/_/g, " ") + ":" + a + " fails" : "After " + r.replace(/_/g, " ") + ":" + a}`; };
+function dialog(html, wire) { const d = $("#dlg"); d.innerHTML = html; wire(d); d.showModal(); $$("[data-close]", d).forEach((b) => (b.onclick = () => d.close())); }
+
+// ── views ───────────────────────────────────────────────────────────
+function route() { return decodeURIComponent(location.hash.slice(1)) || "inbox"; }
+
+function render() {
+  const h = route(), view = $("#view");
+  let seats;
+  try { actingSeat(); } catch (err) {
+    if (err.code !== "seat_required") throw err;
+    $("#top-nav").innerHTML = ""; $("#seat-switch").innerHTML = "";
+    seats = api.mySeats();
+    view.innerHTML = `<div class="chooser">
+      <h2>Choose the seat to act in</h2>
+      <p class="hint">You hold more than one position. What you see and may do depends on the one you act in.</p>
+      ${seats.seats.map((s) => `<button class="btn seat-btn" type="button" data-seat="${s.id}">${esc(s.title)}<small>reports to ${esc(pos(pos(s.id).reports_to).title)}</small></button>`).join("")}
+      <div class="note">This is the template's <code>SeatGate</code>: the page the person asked for stays in the URL and loads once they choose. A person holding one seat never sees it. Every request before the choice is a 409 with <code>code: "seat_required"</code>.</div>
+    </div>`;
+    $$("[data-seat]").forEach((b) => (b.onclick = () => { api.chooseSeat(b.dataset.seat); toast(`Acting as ${pos(b.dataset.seat).title}`); render(); }));
+    return;
+  }
+  seats = api.mySeats();
+  const openCount = can("inbox:list") ? api.inbox("open").length : 0;
+  const nav = [["inbox", "Inbox", "inbox:list"], ["chart", "Chart", "org_chart:read"], ["agents", "My agents", "org_agent:list"],
+    ["spend", "Spend", "org_agent:read_spend"], ["process", "Process", "org_process:read_map"]];
+  const section = h.startsWith("item-") ? "inbox" : h.startsWith("agent-") || h.startsWith("setup-") || h.startsWith("change-") ? "agents" : h.startsWith("case-") || h === "bottlenecks" ? "process" : h;
+  $("#top-nav").innerHTML = nav.filter(([, , c]) => can(c)).map(([k, label]) =>
+    `<a href="#${k}" ${section === k ? 'aria-current="page"' : ""}>${label}${k === "inbox" && openCount ? `<span class="count">${openCount}</span>` : ""}</a>`).join("");
+  $("#seat-switch").innerHTML = seats.seats.length > 1
+    ? `<label for="seat-sel">Acting as</label><select id="seat-sel">${seats.seats.map((s) => `<option value="${s.id}" ${s.id === actingSeat() ? "selected" : ""}>${esc(s.title)}</option>`).join("")}</select><span>· ${esc(db.people[viewer].email)}</span>`
+    : `<span>Acting as <span class="one">${esc(pos(actingSeat()).title)}</span> · ${esc(db.people[viewer].email)}</span>`;
+  const sel = $("#seat-sel");
+  if (sel) sel.onchange = () => { api.chooseSeat(sel.value); toast(`Acting as ${pos(sel.value).title} — everything reloaded for that seat`); render(); };
+
+  let body, failed = false;
+  try {
+    if (h === "inbox" || h === "inbox-all") body = inboxView(h === "inbox-all" ? "all" : "open");
+    else if (h.startsWith("item-")) body = itemView(h.slice(5));
+    else if (h === "chart") body = chartView();
+    else if (h === "agents") body = agentsView();
+    else if (h.startsWith("agent-")) body = agentView(h.slice(6));
+    else if (h.startsWith("setup-")) body = setupView(h.slice(6), "new");
+    else if (h.startsWith("change-")) body = setupView(h.slice(7), "edit");
+    else if (h === "spend") body = spendView();
+    else if (h === "process") body = processView();
+    else if (h === "bottlenecks") body = bottlenecksView();
+    else if (h.startsWith("case-")) body = caseView(h.slice(5));
+    else { location.replace("#inbox"); return; }
+  } catch (err) {
+    if (!(err instanceof ApiError)) throw err;
+    failed = true;
+    body = `<div class="single narrow">${refusalHtml(err)}${err.status === 404 ? `<div class="note">A 404 says only "not found": a case on a record you cannot read and one that does not exist look the same, on purpose.</div>` : ""}</div>`;
+  }
+  view.innerHTML = body;
+  if (!failed) wire(h);
+}
+
+// inbox
+function inboxView(state) {
+  const items = api.inbox(state), covering = api.covered().slice(1);
+  const rows = items.map((i) => `<tr class="link-row" data-href="#item-${i.id}">
+    <td>${kindBadge(i.kind)}</td>
+    <td><div class="cell-title">${esc(i.title)}</div><div class="cell-sub">${i.raised_by_seat ? `from <span class="who-agent">${ROBOT}</span><a href="#agent-${i.raised_by_seat_id}">${esc(i.raised_by_seat)}</a>` : "from the system"}${i.addressed_to_title !== pos(actingSeat()).title ? ` · for ${esc(i.addressed_to_title)} <span class="badge vacant">vacant</span>` : ""}</div></td>
+    <td>${caseChip(i.case_ref)}</td>
+    <td>${i.state === "open" ? when(i.deadline) : `<span class="badge ${i.state === "approved" ? "ok" : "muted"}">${i.state.replace("_", " ")}</span>`}</td>
+    <td class="num">${i.version ? "v" + i.version : ""}</td></tr>`).join("");
+  return `<div class="single">
+    <div class="page-head"><div><h1>Inbox</h1><p class="sub">What the agents you answer for could not settle alone${covering.length ? `, and items for ${covering.map((c) => esc(pos(c).title)).join(", ")} while it is vacant` : ""}.</p></div>
+      <div class="seg-group" role="group" aria-label="Show"><button class="seg" type="button" data-go="#inbox" aria-pressed="${state === "open"}">Open</button><button class="seg" type="button" data-go="#inbox-all" aria-pressed="${state === "all"}">All</button></div></div>
+    <div class="note">Most urgent first: the server sorts by deadline. An item left past its deadline moves to the seat above, and says so in its conversation. <code>GET /api/inbox</code>, or <code>?state=all</code>. Poll it (TanStack Query <code>refetchInterval</code>); there is no push yet.</div>
+    <div class="panel">${items.length ? `<div class="table-wrap"><table><thead><tr><th>Kind</th><th>Item</th><th>Case</th><th>Due</th><th class="num">Proposal</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="empty">Nothing waiting for ${esc(pos(actingSeat()).title)}.</p>`}</div>
+  </div>`;
+}
+
+// item
+let seenVersion = {};
+function itemView(id) {
+  const it = api.item(id);
+  const cur = it.proposals[it.proposals.length - 1];
+  if (seenVersion[id] == null && cur) seenVersion[id] = cur.version;
+  const seen = cur ? it.proposals.find((p) => p.version === seenVersion[id]) || cur : null;
+  const stale = cur && seen.version !== cur.version;
+  const name = (m) => m.author_kind === "agent" ? `<span class="who-agent">${ROBOT}</span>${esc(it.raised_by_seat || "Agent")}` : m.author_kind === "person" ? esc(db.people[m.author_id] ? db.people[m.author_id].name : "Someone") : "System";
+  const thread = it.messages.map((m) => `<div class="msg ${m.author_kind}"><span class="meta"><span>${name(m)}</span><span>${ago(m.created_at)}</span>${m.version_seen ? `<span>looking at v${m.version_seen}</span>` : ""}</span><span>${esc(m.body)}</span></div>`).join("");
+  const open = it.state === "open";
+  const argsHtml = (p) => `<dl class="args">${Object.entries(p.arguments).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${typeof v === "number" ? num(v) : esc(v)}</dd>`).join("")}</dl>`;
+  return `<div class="single">
+    <div><p class="crumb"><a href="#inbox">Inbox</a> / ${esc(it.raised_by_seat || "System")}</p>
+      <div class="page-head"><div><div class="row">${kindBadge(it.kind)}${open ? "" : `<span class="badge ${it.state === "approved" ? "ok" : "muted"}">${it.state.replace("_", " ")}</span>`}</div><h1 style="margin-top:6px">${esc(it.title)}</h1>
+      <p class="sub">${it.raised_by_seat ? `Raised by <a href="#agent-${it.raised_by_seat_id}">${esc(it.raised_by_seat)}</a> · ` : ""}${open ? `due ${when(it.deadline)}` : `raised ${ago(it.created_at)}`}${it.case_ref ? ` · case ${caseChip(it.case_ref)}` : ""}</p></div></div></div>
+    <div id="page-alert"></div>
+    ${stale ? `<div class="banner" role="status"><span>The agent revised its proposal to <strong>version ${cur.version}</strong> since you opened this item. Your decision applies to the version on screen.</span><button class="btn small" type="button" id="show-latest">Show version ${cur.version}</button></div>` : ""}
+    <div class="item-grid">
+      <section class="panel" aria-labelledby="conv-h"><div class="panel-head"><h2 id="conv-h">Conversation</h2><span class="hint">${classifierOn ? "A message that plainly approves runs the version you see" : "Messages are said, never acted on"}</span></div>
+        <div class="thread">${thread}</div>
+        ${open ? `<div class="composer"><label class="field" for="reply"><span>Reply</span><textarea class="textarea" id="reply" placeholder="${seen ? `e.g. "ok, pay it" — about version ${seen.version}` : "Answer the agent"}"></textarea></label>
+          <div class="row-between"><span class="hint">${seen ? `Sent as looking at version ${seen.version}` : ""}</span><button class="btn" type="button" id="send">Send</button></div></div>` : ""}
+      </section>
+      <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+        ${seen ? `<section class="panel" aria-labelledby="prop-h"><div class="panel-head"><div><h2 id="prop-h">Proposal · version ${seen.version}${it.proposals.length > 1 ? ` of ${cur.version}` : ""}</h2><p class="hint">The exact call that runs, as you, if you approve.</p></div>${riskBadge(seen.capability)}</div>
+          <div class="panel-body">${capKey(seen.capability)}${argsHtml(seen)}${seen.reasons ? `<p class="hint">${esc(seen.reasons)}</p>` : ""}
+            ${it.proposals.length > 1 ? `<details><summary>Earlier versions</summary>${it.proposals.filter((p) => p.version !== seen.version).map((p) => `<div style="margin-top:8px"><span class="hint">Version ${p.version} · ${ago(p.created_at)}</span>${argsHtml(p)}</div>`).join("")}</details>` : ""}
+            ${open ? `<div class="decide"><button class="btn primary" type="button" id="approve">Approve version ${seen.version}</button><button class="btn" type="button" id="correct">Correct…</button><button class="btn danger" type="button" id="reject">Reject</button><button class="btn" type="button" id="takeover">Take over</button></div>` : ""}
+            <div class="note">The button names the version on screen and sends it. If the agent has revised since, the server refuses with 409 and runs nothing. Approving runs the call with <em>your</em> permissions; if you lack the capability, the item goes to the seat above instead.</div>
+          </div></section>`
+        : open ? `<section class="panel"><div class="panel-body"><p>Nothing to approve: answer in the conversation, take it over (you'll handle it), or reject it.</p><div class="decide"><button class="btn" type="button" id="takeover">Take over</button><button class="btn danger" type="button" id="reject">Reject</button></div></div></section>` : ""}
+        ${it.executions.length ? `<section class="panel" aria-labelledby="ex-h"><div class="panel-head"><h2 id="ex-h">What ran</h2></div><ul class="trail">${it.executions.map((e) => `<li><span class="t">${clock(e.executed_at)}</span><span>Version ${e.version} by ${esc(db.people[e.executed_by] ? db.people[e.executed_by].name : e.executed_by)} · <span class="badge ${e.outcome === "succeeded" ? "ok" : "bad"}">${e.outcome}</span> <code>${esc(JSON.stringify(e.result))}</code></span></li>`).join("")}</ul></section>` : ""}
+        ${it.what_the_agent_did.length ? `<section class="panel" aria-labelledby="did-h"><div class="panel-head"><div><h2 id="did-h">What the agent did</h2><p class="hint">From the audit log, not the agent's own account.</p></div></div>
+          <ul class="trail">${it.what_the_agent_did.map((a) => `<li><span class="t">${clock(a.occurred_at)}</span><span>${capKey(a.capability)} <span class="badge ${a.outcome === "succeeded" ? "ok" : "bad"}">${a.outcome}</span>${a.failure ? ` <span class="cell-sub">${esc(a.failure)}</span>` : ""}</span></li>`).join("")}</ul></section>` : ""}
+        ${open && cur ? `<div class="sim"><button class="btn small" type="button" id="sim-revise">Agent revises its proposal now</button><span>Shows what happens when a revision races your approval.</span></div>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+
+// chart — a top-down org chart (d3-org-chart), with a side panel and a list view
+let showRetired = false, chartMode = "chart", orgChart = null, ocSelected = null, ocRows = [];
+const libsReady = () => !!(window.d3 && window.d3.OrgChart && window.dagre);
+function holderName(h) { const p = Object.values(db.people).find((x) => x.email === h.email); return p ? p.name : h.email; }
+function initials(name) { return name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(); }
+function tint(seed) { let n = 0; for (const c of seed) n = (n * 31 + c.charCodeAt(0)) % 997; return 18 + (n % 5) * 9; }
+function chartRows() {
+  const rows = api.chart().filter((p) => showRetired || !p.retired_at);
+  const prev = Object.fromEntries(ocRows.map((r) => [r.id, r._expanded]));
+  const path = new Set(); let at = pos(actingSeat()); while (at) { path.add(at.id); at = pos(at.reports_to); }
+  ocRows = rows.map((p) => {
+    const row = { ...p, parentId: p.reports_to || "" };
+    if (typeof prev[p.id] === "boolean") row._expanded = prev[p.id];
+    else if (!ocRows.length && path.has(p.id)) row._expanded = true;
+    return row;
+  });
+  return ocRows;
+}
+// the server's items_go_to: the nearest occupied seat above a vacant one
+function itemsGoTo(id) { let up = pos(pos(id).reports_to); while (up && (!up.holders.length || up.retired_at)) up = pos(up.reports_to); return up ? up.title : "the seat above"; }
+function openItemsFor(seatId) { return db.items.filter((i) => i.state === "open" && i.addressed_to === seatId).length; }
+function cardHtml(d) {
+  const p = d.data, me = actingSeat(), w = d.width, h = d.height;
+  const below = ocRows.filter((r) => r.reports_to === p.id && !r.retired_at);
+  const people = below.filter((r) => r.seat_type === "human").length, agents = below.filter((r) => r.seat_type === "agent").length;
+  const sel = p.id === ocSelected ? " sel" : "";
+  if (p.seat_type === "agent") {
+    const a = db.agents[p.id], n = a ? Object.keys(a.delegated).length : 0, lim = a ? Object.values(a.delegated).filter((x) => x.condition).length : 0;
+    return `<div class="oc-card agent${sel}${p.retired_at ? " retired" : ""}" style="width:${w}px;height:${h}px">
+      <span class="oc-av sq" aria-hidden="true">${ROBOT}</span>
+      <span class="oc-id"><span class="oc-name">${esc(p.title)}</span><span class="oc-title">${n} capabilit${n === 1 ? "y" : "ies"}${lim ? ` · ${lim} limit${lim > 1 ? "s" : ""}` : ""}</span></span></div>`;
+  }
+  const vacant = !p.holders.length && !p.retired_at;
+  const name = vacant ? "Vacant" : p.holders.map(holderName).join(", ");
+  const items = openItemsFor(p.id);
+  const meta = [people ? `${people} position${people > 1 ? "s" : ""}` : "", agents ? `${agents} agent${agents > 1 ? "s" : ""}` : "",
+    vacant ? `items go to ${esc(itemsGoTo(p.id))}` : "", items && p.id === me ? `${items} open item${items > 1 ? "s" : ""}` : ""].filter(Boolean);
+  return `<div class="oc-card${vacant ? " vacant" : ""}${p.id === me ? " mine" : ""}${p.retired_at ? " retired" : ""}${sel}" style="width:${w}px;height:${h}px">
+    <span class="oc-head"><span class="oc-av" aria-hidden="true" style="--mix:${vacant ? 0 : tint(name)}%">${vacant ? "?" : esc(initials(name))}</span>
+      <span class="oc-id"><span class="oc-name">${esc(name)}</span><span class="oc-title">${esc(p.title)}</span></span>
+      ${p.id === me ? `<span class="badge oc-you">You</span>` : ""}</span>
+    <span class="oc-meta">${meta.map((m) => `<span>${m}</span>`).join("")}${p.retired_at ? "<span>retired</span>" : ""}</span></div>`;
+}
+function chartView() {
+  const me = actingSeat();
+  if (!ocSelected || !pos(ocSelected)) ocSelected = me;
+  const rows = chartRows();
+  const kids = (id) => rows.filter((p) => p.reports_to === id).sort((a, b) => (a.seat_type === b.seat_type ? a.title.localeCompare(b.title) : a.seat_type === "human" ? -1 : 1));
+  const li = (p) => { const c = kids(p.id); return `<li><div class="node ${p.id === me ? "mine" : ""} ${p.retired_at ? "retired" : ""}"><button class="linklike title" type="button" data-select="${p.id}">${esc(p.title)}</button>${p.seat_type === "agent" ? `<span class="badge agent">${ROBOT}agent</span>` : p.holders.length ? `<span class="holders">${p.holders.map((h) => esc(holderName(h))).join(", ")}</span>` : `<span class="badge vacant">vacant</span>`}</div>${c.length ? `<ul class="tree">${c.map(li).join("")}</ul>` : ""}</li>`; };
+  const root = rows.find((p) => !p.reports_to);
+  const useChart = chartMode === "chart" && libsReady();
+  return `<div class="single wide">
+    <div class="page-head"><div><h1>Organization chart</h1><p class="sub">Who holds which position, and the agent seats beneath them.</p></div>
+      <div class="row"><div class="seg-group" role="group" aria-label="View"><button class="seg" type="button" data-mode="chart" aria-pressed="${chartMode === "chart"}">Chart</button><button class="seg" type="button" data-mode="list" aria-pressed="${chartMode === "list"}">List</button></div>
+        <label class="hint"><input type="checkbox" id="show-retired" ${showRetired ? "checked" : ""}> Show retired</label>
+        ${can("org_template:import") ? `<button class="btn primary" type="button" id="import">Import a template</button>` : ""}</div></div>
+    <div id="page-alert"></div>
+    ${chartMode === "chart" && !libsReady() ? `<div class="refusal" role="alert"><span class="code">CDN</span><span class="detail">The chart library did not load, so this is the list view.</span><span></span></div>` : ""}
+    <div class="oc-layout">
+      ${useChart ? `<div class="panel oc-stage">
+        <div class="oc-toolbar">
+          <div class="oc-search"><label class="sr-only" for="oc-q">Find a person or position</label><input class="input" id="oc-q" type="search" placeholder="Find a person or position" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="oc-results"><div class="oc-results" id="oc-results" role="listbox" hidden></div></div>
+          <div class="row"><button class="btn small" type="button" id="oc-me">My seat</button><button class="btn small" type="button" id="oc-expand">Expand all</button><button class="btn small" type="button" id="oc-collapse">Collapse</button><button class="btn small" type="button" id="oc-fit">Fit</button>
+            <span class="seg-group"><button class="seg" type="button" id="oc-out" aria-label="Zoom out">−</button><button class="seg" type="button" id="oc-in" aria-label="Zoom in">+</button></span></div>
+        </div>
+        <div id="oc-canvas" class="oc-canvas" aria-label="Organization chart. The List view shows the same chart as text."></div>
+      </div>` : `<div class="panel"><ul class="tree">${root ? li(root) : ""}</ul></div>`}
+      <aside class="panel oc-panel" id="oc-panel" aria-live="polite"></aside>
+    </div>
+    <div class="note">Built on <code>d3-org-chart</code> (MIT): top-down, collapsed below two levels, expand with the count under a box, drag to pan, scroll to zoom, search to centre. The API sends a flat list with <code>reports_to</code>; the library builds the tree. Agent seats are smaller boxes, joined to their seat by a dashed line. Buttons in the panel appear where your capabilities allow; the server still decides reach.</div>
+  </div>`;
+}
+function drawOrgChart(alert) {
+  const el = $("#oc-canvas"); if (!el) return;
+  orgChart = new window.d3.OrgChart()
+    .container("#oc-canvas").data(ocRows).svgHeight(el.clientHeight || 560)
+    .nodeId((d) => d.id).parentNodeId((d) => d.parentId)
+    .nodeWidth((d) => (d.data.seat_type === "agent" ? 220 : 250)).nodeHeight((d) => (d.data.seat_type === "agent" ? 62 : 104))
+    .childrenMargin(() => 56).siblingsMargin(() => 28).compactMarginBetween(() => 18).compactMarginPair(() => 40).neighbourMargin(() => 36)
+    .compact(false).initialExpandLevel(2)
+    .buttonContent(({ node }) => `<div class="oc-exp">${node.children ? "−" : "+"} ${node.data._directSubordinates}</div>`)
+    .nodeContent((d) => cardHtml(d))
+    .linkUpdate(function (d) { window.d3.select(this).style("stroke", "var(--oc-link)").style("stroke-width", "1.5px").attr("stroke-dasharray", d.data.seat_type === "agent" ? "4 3" : null); })
+    .onNodeClick((d) => selectPosition(d && d.data ? d.data.id : d && d.id ? d.id : d));
+  orgChart.render();
+  setTimeout(() => { if (orgChart && $("#oc-canvas")) orgChart.fit(); }, 650);
+  renderOcPanel(alert);
+}
+function refreshChart(alert, focus) {
+  chartRows();
+  if (orgChart && $("#oc-canvas")) { orgChart.data(ocRows); if (focus) orgChart.setExpanded(focus).setCentered(focus); orgChart.render(); }
+  else render();
+  renderOcPanel(alert);
+}
+function selectPosition(id) {
+  ocSelected = id;
+  if (orgChart && $("#oc-canvas")) { orgChart.clearHighlighting(); orgChart.render(); }
+  renderOcPanel($("#page-alert"));
+}
+function renderOcPanel(alert) {
+  const box = $("#oc-panel"); if (!box) return;
+  const p = ocRows.find((r) => r.id === ocSelected) || ocRows.find((r) => r.id === actingSeat());
+  if (!p) { box.innerHTML = `<p class="empty">Select a box.</p>`; return; }
+  const me = actingSeat(), mayEdit = p.id !== me && beneath(p.id, me), parent = pos(p.reports_to);
+  const below = ocRows.filter((r) => r.reports_to === p.id && !r.retired_at);
+  const isAgent = p.seat_type === "agent";
+  const acts = p.retired_at ? [] : isAgent ? [beneath(p.id, me) ? `<a class="btn small primary" href="#agent-${p.id}">Open agent seat</a>` : ""] : [
+    can("org_holder:appoint") && mayEdit ? `<button class="btn small" type="button" data-appoint="${p.id}">Appoint</button>` : "",
+    can("org_position:create") && (p.id === me || mayEdit) ? `<button class="btn small" type="button" data-add="${p.id}">Add position below</button>` : "",
+    can("org_position:retire") && mayEdit ? `<button class="btn small danger" type="button" data-retire="${p.id}">Retire</button>` : ""];
+  box.innerHTML = `<div class="panel-head"><div><h2>${esc(p.title)}</h2><p class="hint">${isAgent ? "Agent seat" : p.holders.length ? "Position" : "Vacant position"}${p.id === me ? " · you act here" : ""}</p></div></div>
+    <div class="panel-body">
+      <div class="facts">
+        <div><span class="k">${isAgent ? "Held by" : "Held by"}</span><span>${isAgent ? "its agent" : p.holders.length ? p.holders.map((h) => `${esc(holderName(h))}<div class="cell-sub">${esc(h.email)} · since ${new Date(h.since).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</div>`).join("") : `<span class="badge vacant">vacant</span><div class="cell-sub">Its inbox items go to ${esc(itemsGoTo(p.id))}.</div>`}</span></div>
+        <div><span class="k">Reports to</span><span>${parent ? `<button class="linklike" type="button" data-select="${parent.id}">${esc(parent.title)}</button>` : "nobody — the top of the chart"}</span></div>
+        ${below.length ? `<div><span class="k">Directly below</span><span class="stack">${below.map((r) => `<button class="linklike" type="button" data-select="${r.id}">${esc(r.title)}</button>${r.seat_type === "agent" ? ` <span class="badge agent">${ROBOT}agent</span>` : ""}`).join("<br>")}</span></div>` : ""}
+        ${p.template_ref ? `<div><span class="k">From template</span><span class="mono">${esc(p.template_ref)}</span></div>` : ""}
+      </div>
+      ${acts.filter(Boolean).length ? `<div class="row">${acts.join("")}</div>` : `<p class="hint">${isAgent ? "Managed by the seat it reports to." : p.id === me ? "You change what sits beneath your seat, not your own box." : "Outside your part of the chart: view only."}</p>`}
+      <div id="panel-alert"></div>
+    </div>`;
+  wireOcPanel(box);
+}
+function wireOcPanel(box) {
+  const alert = $("#panel-alert", box) || $("#page-alert");
+  const after = (msg, focus) => () => { toast(msg); refreshChart($("#page-alert"), focus); };
+  $$("[data-select]", box).forEach((b) => (b.onclick = () => { selectPosition(b.dataset.select); if (orgChart) orgChart.setExpanded(b.dataset.select).setCentered(b.dataset.select).render(); }));
+  $$("[data-retire]", box).forEach((b) => (b.onclick = () => attempt(() => api.retirePosition(b.dataset.retire), alert, after("Position retired"), false)));
+  $$("[data-add]", box).forEach((b) => (b.onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>New position</h2><p>Beneath ${esc(pos(b.dataset.add).title)}. Appoint someone after.</p></div>
+    <div class="dlg-body"><label class="field" for="np-title"><span>Title</span><input class="input" id="np-title" placeholder="e.g. Credit Controller"></label><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="np-go">Create</button></div></form>`, (d) => {
+    $("#np-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.createPosition($("#np-title", d).value, b.dataset.add), $("#dlg-alert", d), (r) => { d.close(); ocSelected = r.id; after("Position created", r.id)(); }, false); };
+  })));
+  $$("[data-appoint]", box).forEach((b) => (b.onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>Appoint to ${esc(pos(b.dataset.appoint).title)}</h2><p>They act with this position's groups from their next request.</p></div>
+    <div class="dlg-body"><label class="field" for="ap-q"><span>Search by email</span><input class="input" id="ap-q" type="search" placeholder="Start of an email address" autocomplete="off"></label>
+      <div class="pick-list" id="ap-list" role="listbox" aria-label="People"></div><div class="note">People come from the directory, <code>GET /api/admin/principals</code>; a chart manager's seat needs <code>authz_principal:list</code>.</div><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="ap-go" disabled>Appoint</button></div></form>`, (d) => {
+    let picked = null;
+    const draw = () => { $("#ap-list", d).innerHTML = api.principals($("#ap-q", d).value).map((p) => `<button class="pick" type="button" role="option" aria-selected="${p.id === picked}" data-p="${p.id}"><span class="cell-title">${esc(p.name)}</span><span class="cell-sub">${esc(p.email)}</span></button>`).join("") || `<p class="empty">No one matches.</p>`;
+      $$("[data-p]", d).forEach((x) => (x.onclick = () => { picked = x.dataset.p; $("#ap-go", d).disabled = false; draw(); })); };
+    draw(); $("#ap-q", d).oninput = draw;
+    $("#ap-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.appoint(b.dataset.appoint, picked), $("#dlg-alert", d), () => { d.close(); after("Appointed")(); }, false); };
+  })));
+}
+function wireChart(alert) {
+  $("#show-retired").onchange = (e) => { showRetired = e.target.checked; render(); };
+  $$("[data-mode]").forEach((b) => (b.onclick = () => { chartMode = b.dataset.mode; render(); }));
+  $$("#view .tree [data-select]").forEach((b) => (b.onclick = () => selectPosition(b.dataset.select)));
+  if (chartMode === "chart" && libsReady()) {
+    drawOrgChart(alert);
+    $("#oc-me").onclick = () => { selectPosition(actingSeat()); orgChart.setExpanded(actingSeat()).setCentered(actingSeat()).render(); };
+    $("#oc-expand").onclick = () => orgChart.expandAll().fit();
+    $("#oc-collapse").onclick = () => { orgChart.collapseAll(); orgChart.setExpanded(actingSeat()).render().fit(); };
+    $("#oc-fit").onclick = () => orgChart.fit();
+    $("#oc-in").onclick = () => orgChart.zoomIn();
+    $("#oc-out").onclick = () => orgChart.zoomOut();
+    const q = $("#oc-q"), res = $("#oc-results");
+    q.oninput = () => {
+      const s = q.value.trim().toLowerCase();
+      const hits = s ? ocRows.filter((r) => r.title.toLowerCase().includes(s) || r.holders.some((h) => (h.email || "").includes(s) || holderName(h).toLowerCase().includes(s))).slice(0, 8) : [];
+      res.hidden = !hits.length; q.setAttribute("aria-expanded", String(!!hits.length));
+      res.innerHTML = hits.map((r) => `<button class="pick" type="button" role="option" data-hit="${r.id}"><span class="cell-title">${esc(r.title)}</span><span class="cell-sub">${r.seat_type === "agent" ? "agent seat" : r.holders.length ? r.holders.map((h) => esc(holderName(h))).join(", ") : "vacant"}</span></button>`).join("");
+      $$("[data-hit]", res).forEach((b) => (b.onclick = () => { res.hidden = true; q.value = ""; q.setAttribute("aria-expanded", "false"); selectPosition(b.dataset.hit); orgChart.setExpanded(b.dataset.hit).setCentered(b.dataset.hit).setHighlighted(b.dataset.hit).render(); }));
+    };
+  } else renderOcPanel(alert);
+  if ($("#import")) $("#import").onclick = () => {
+    let key = null;
+    dialog(`<form method="dialog"><div class="dlg-head"><h2>Import a template</h2><p>Positions with job descriptions and suggested groups, placed beneath a position you manage. Nobody is appointed and nothing is granted.</p></div>
+      <div class="dlg-body"><div class="pick-list" id="tpl-list" role="listbox" aria-label="Templates">${api.templates().map((t) => `<button class="pick" type="button" role="option" aria-selected="false" data-t="${t.key}"><span class="cell-title">${esc(t.name)}</span><span class="cell-sub">${t.positions} positions · ${t.agent_seats} agent seats</span><span class="desc">${esc(t.description)}</span></button>`).join("")}</div>
+        <div id="tpl-preview"></div>
+        <label class="field" for="tpl-at"><span>Place beneath</span><select class="select" id="tpl-at">${db.positions.filter((p) => !p.retired_at && p.seat_type === "human").map((p) => `<option value="${p.id}" ${p.id === actingSeat() ? "selected" : ""}>${esc(p.title)}</option>`).join("")}</select></label>
+        <div id="dlg-alert"></div></div>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="tpl-go" disabled>Import</button></div></form>`, (d) => {
+      $$("[data-t]", d).forEach((x) => (x.onclick = () => {
+        key = x.dataset.t; $$("[data-t]", d).forEach((y) => y.setAttribute("aria-selected", y === x)); $("#tpl-go", d).disabled = false;
+        const t = api.template(key);
+        $("#tpl-preview", d).innerHTML = `<div class="table-wrap" style="max-height:220px;overflow-y:auto;border:1px solid var(--ds-border);border-radius:var(--ds-radius)"><table><thead><tr><th>Position</th><th>Reports to</th><th>Suggested groups</th></tr></thead><tbody>${t.positions.map((p) => `<tr><td>${esc(p.title)} ${p.seat_type === "agent" ? `<span class="badge agent">${ROBOT}agent</span>` : ""}</td><td class="cell-sub">${esc(p.reports_to ? t.positions.find((q) => q.key === p.reports_to).title : "the position you choose")}</td><td><div class="chips">${p.suggested_groups.map((g) => `<span class="chip">${esc(g)}</span>`).join("")}</div></td></tr>`).join("")}</tbody></table></div>
+          <div class="note">Suggested groups are names, not grants. After importing, map each to one of your groups in Administration. Try placing it beneath Managing Director to see the reach refusal.</div>`;
+      }));
+      $("#tpl-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.importTemplate(key, $("#tpl-at", d).value), $("#dlg-alert", d), (r) => { d.close(); ocSelected = r.created[0].id; toast(`Imported ${r.created.length} positions from ${r.template}`); refreshChart(alert, r.created[0].id); }, false); };
+    });
+  };
+}
+
+// process — swimlanes: one lane per seat that answers for agents, work flowing left to right
+let pmSelected = null, pmZoom = null;
+function processView() {
+  return `<div class="single wide">
+    <div class="page-head"><div><h1>How work moves</h1><p class="sub">${esc(pos(actingSeat()).title)} and everything beneath it: one lane per person answering for agents, work flowing left to right.</p></div>${processTabs("process")}</div>
+    <div class="oc-layout">
+      <div class="panel oc-stage">
+        <div class="oc-toolbar"><div class="pm-legend" aria-hidden="true"><span><i class="ln ev"></i>An event wakes it</span><span><i class="ln q"></i>A person's own work wakes it</span><span><b class="pm-badge lim">limit</b> beyond it, goes up</span><span><b class="pm-badge cf">confirm</b> a person confirms</span><span><b class="pm-badge ld">waiting</b> in its sweep</span></div>
+          <div class="row"><button class="btn small" type="button" id="pm-fit">Fit</button><span class="seg-group"><button class="seg" type="button" id="pm-out" aria-label="Zoom out">−</button><button class="seg" type="button" id="pm-in" aria-label="Zoom in">+</button></span></div></div>
+        <div id="pm-canvas" class="pm-canvas" aria-label="Process map. Every connection is also listed below the map."></div>
+      </div>
+      <aside class="panel oc-panel" id="pm-panel" aria-live="polite"></aside>
+    </div>
+    <div class="note">Swimlanes put each agent seat in the lane of the person who answers for it, as BPMN lanes show who owns a step; work runs left to right as on a workflow canvas, laid out by <code>dagre</code>. Everything comes from <code>GET /api/process/map</code>: event edges from subscriptions, the badges from limit and confirm edges. The waiting counts come from <code>GET /api/process/bottlenecks</code>. Click a card to trace its path. A React project would draw the same thing with React Flow plus dagre or elkjs.</div>
+    <details class="panel"><summary style="padding:12px 16px">Every connection, as a table</summary><div id="pm-table"></div></details>
+    <div class="row"><label class="field" for="case-q" style="max-width:320px"><span>Open a case</span><input class="input" id="case-q" placeholder="invoice:4471" value="invoice:4471"></label><button class="btn" type="button" id="open-case" style="align-self:flex-end">Open</button></div>
+  </div>`;
+}
+function drawProcess() {
+  const m = api.processMap(), canvas = $("#pm-canvas");
+  const loads = can("org_process:read_bottlenecks") ? api.bottlenecks().piles : [];
+  const title = (id) => id === "outside" ? "Outside your part of the chart" : (m.nodes.find((n) => n.id === id) || { title: id }).title;
+  $("#pm-table").innerHTML = `<div class="table-wrap"><table><thead><tr><th>From</th><th>To</th><th>What</th></tr></thead><tbody>${m.edges.map((e) => `<tr><td>${esc(title(e.from))}</td><td>${esc(title(e.to))}</td><td>${e.kind === "event" ? `<span class="cap-key">${esc(e.event)}</span>${e.label ? ` · <span class="sentence">${esc(e.label)}</span>` : ""}` : e.kind === "escalation" ? "Asks up" : e.kind === "limit" ? `${capKey(e.capability)} beyond <span class="sentence">${esc(e.label)}</span>` : `${capKey(e.capability)} — a person confirms`}</td></tr>`).join("")}</tbody></table></div>`;
+  const agents = m.nodes.filter((n) => n.seat_type === "agent");
+  const events = m.edges.filter((e) => e.kind === "event");
+  const laneIds = [...new Set([...agents.map((a) => a.reports_to), ...events.map((e) => e.from).filter((f) => f !== "outside" && m.nodes.find((n) => n.id === f && n.seat_type === "human"))])];
+  laneIds.sort((a, b) => (a === actingSeat() ? -1 : b === actingSeat() ? 1 : title(a).localeCompare(title(b))));
+  const CW = 210, CH = 92, HEAD = 176, LANEPAD = 26;
+  const g = new window.dagre.graphlib.Graph(); g.setGraph({ rankdir: "LR", nodesep: 24, ranksep: 92, marginx: 0, marginy: 0 }); g.setDefaultEdgeLabel(() => ({}));
+  agents.forEach((a) => g.setNode(a.id, { width: CW, height: CH }));
+  if (events.some((e) => e.from === "outside")) g.setNode("outside", { width: 44, height: 44 });
+  events.forEach((e) => { if (g.hasNode(e.from) && g.hasNode(e.to)) g.setEdge(e.from, e.to); });
+  window.dagre.layout(g);
+  const xs = agents.map((a) => g.node(a.id).x), minX = Math.min(...xs, g.hasNode("outside") ? g.node("outside").x : Infinity);
+  const colOf = (id) => Math.round((g.node(id).x - minX) / (CW + 92));
+  const xy = {}; let top = 0; const lanes = [];
+  laneIds.forEach((lid) => {
+    const mine = agents.filter((a) => a.reports_to === lid).sort((a, b) => g.node(a.id).y - g.node(b.id).y);
+    const stack = {}; mine.forEach((a) => { const c = colOf(a.id); stack[c] = (stack[c] || 0) + 1; a._row = stack[c] - 1; a._col = c; });
+    const rows = Math.max(1, ...Object.values(stack));
+    const h = rows * (CH + 22) + LANEPAD * 2 - 22;
+    mine.forEach((a) => (xy[a.id] = [HEAD + 70 + a._col * (CW + 92), top + LANEPAD + a._row * (CH + 22)]));
+    lanes.push({ id: lid, top, h }); xy["lane:" + lid] = [HEAD - 10, top + h / 2]; top += h;
+  });
+  if (g.hasNode("outside")) xy.outside = [HEAD + 10, (xy[events.find((e) => e.from === "outside").to] || [0, 40])[1] + CH / 2 - 22];
+  const W = HEAD + 70 + (Math.max(0, ...agents.map((a) => a._col || 0)) + 1) * (CW + 92) + 20, Ht = top;
+  const anchorOut = (id) => id === "outside" ? [xy.outside[0] + 44, xy.outside[1] + 22] : m.nodes.find((n) => n.id === id && n.seat_type === "human") ? xy["lane:" + id] : [xy[id][0] + CW, xy[id][1] + CH / 2];
+  const anchorIn = (id) => [xy[id][0], xy[id][1] + CH / 2];
+  const conn = {}; const link = (a, b) => { (conn[a] = conn[a] || new Set()).add(b); (conn[b] = conn[b] || new Set()).add(a); };
+  events.forEach((e) => link(e.from, e.to));
+  const reach = new Set(); if (pmSelected) { const walk = (id, seen) => { if (seen.has(id)) return; seen.add(id); (conn[id] || []).forEach((n) => walk(n, seen)); }; walk(pmSelected, reach); }
+  const dim = (id) => pmSelected && !reach.has(id) ? " dim" : "";
+  const paths = events.filter((e) => xy[e.to] && (e.from === "outside" || xy[e.from] || xy["lane:" + e.from])).map((e) => {
+    const [x1, y1] = anchorOut(e.from), [x2, y2] = anchorIn(e.to), dx = Math.max(40, (x2 - x1) / 2);
+    const on = !pmSelected || (reach.has(e.from) && reach.has(e.to));
+    const person = !!m.nodes.find((n) => n.id === e.from && n.seat_type === "human");
+    const quiet = person && pmSelected !== e.from;
+    return { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2, e, on, person, quiet };
+  });
+  const loadOf = (t) => loads.filter((l) => l.seat === t);
+  const card = (a) => {
+    const lim = m.edges.filter((e) => e.from === a.id && e.kind === "limit").length, cf = m.edges.filter((e) => e.from === a.id && e.kind === "confirm").length;
+    const ld = loadOf(a.title).reduce((s, l) => s + (l.waiting || 0), 0), st = loadOf(a.title).reduce((s, l) => s + (l.stuck || 0), 0);
+    const wakes = events.filter((e) => e.to === a.id).length;
+    return `<button class="pm-card${a.id === pmSelected ? " sel" : ""}${dim(a.id)}" type="button" data-pm="${a.id}" style="left:${xy[a.id][0]}px;top:${xy[a.id][1]}px;width:${CW}px;height:${CH}px">
+      <span class="pm-k"><span class="oc-av sq sm" aria-hidden="true">${ROBOT}</span>${wakes ? "Woken by events" : "Works when asked"}</span>
+      <span class="pm-t">${esc(a.title)}</span>
+      <span class="pm-badges">${lim ? `<b class="pm-badge lim">${lim} limit${lim > 1 ? "s" : ""}</b>` : ""}${cf ? `<b class="pm-badge cf">${cf} confirm</b>` : ""}${ld ? `<b class="pm-badge ld${st ? " st" : ""}">${ld} waiting${st ? ` · ${st} stuck` : ""}</b>` : ""}</span></button>`;
+  };
+  canvas.innerHTML = `<div class="pm-world" style="width:${W}px;height:${Ht}px">
+    ${lanes.map((l, i) => `<div class="pm-lane${i % 2 ? " alt" : ""}" style="top:${l.top}px;height:${l.h}px;width:${W}px"></div>
+      <button class="pm-head${l.id === pmSelected ? " sel" : ""}${dim(l.id)}" type="button" data-pm="${l.id}" style="top:${l.top}px;height:${l.h}px;width:${HEAD}px">
+        <span class="pm-t">${esc(title(l.id))}</span><span class="cell-sub">${esc((pos(l.id).holders.map((h) => db.people[h] ? db.people[h].name : "").filter(Boolean).join(", ")) || "vacant")}</span>
+        ${openItemsFor(l.id) ? `<span class="pm-badge cf">${openItemsFor(l.id)} open item${openItemsFor(l.id) > 1 ? "s" : ""}</span>` : ""}</button>`).join("")}
+    <svg class="pm-edges" width="${W}" height="${Ht}" viewBox="0 0 ${W} ${Ht}" aria-hidden="true"><defs><marker id="pm-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge-event)"/></marker><marker id="pm-arr-q" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge-up)"/></marker></defs>
+      ${paths.map((p) => `<path d="${p.d}" class="pm-edge${p.on ? "" : " dim"}${p.quiet ? " quiet" : ""}" marker-end="url(#pm-arr${p.quiet ? "-q" : ""})"/>`).join("")}</svg>
+    ${paths.filter((p) => !p.quiet).map((p) => `<span class="pm-elabel${p.on ? "" : " dim"}" style="left:${p.mx}px;top:${p.my}px">${p.e.label ? `<span class="sentence">${esc(p.e.label)}</span>` : esc(p.e.event.split(".").slice(0, 2).join(" ").replace(/_/g, " "))}</span>`).join("")}
+    ${xy.outside ? `<button class="pm-start${dim("outside")}" type="button" data-pm="outside" style="left:${xy.outside[0]}px;top:${xy.outside[1]}px" aria-label="Outside your part of the chart"></button>` : ""}
+    ${agents.map(card).join("")}
+  </div>`;
+  canvas.style.height = `${Math.round(Math.min(560, Math.max(240, Ht + 48)))}px`;
+  const world = $(".pm-world", canvas), d3 = window.d3;
+  pmZoom = d3.zoom().scaleExtent([0.35, 2]).on("zoom", (ev) => { world.style.transform = `translate(${ev.transform.x}px,${ev.transform.y}px) scale(${ev.transform.k})`; });
+  d3.select(canvas).call(pmZoom).on("dblclick.zoom", null);
+  const fit = () => { const k = Math.min(1, (canvas.clientWidth - 24) / W, (canvas.clientHeight - 24) / Ht); d3.select(canvas).call(pmZoom.transform, d3.zoomIdentity.translate((canvas.clientWidth - W * k) / 2, Math.max(12, (canvas.clientHeight - Ht * k) / 2)).scale(k)); };
+  fit();
+  $("#pm-fit").onclick = fit;
+  $("#pm-in").onclick = () => d3.select(canvas).call(pmZoom.scaleBy, 1.25);
+  $("#pm-out").onclick = () => d3.select(canvas).call(pmZoom.scaleBy, 0.8);
+  $$("[data-pm]", canvas).forEach((b) => (b.onclick = () => { pmSelected = pmSelected === b.dataset.pm ? null : b.dataset.pm; const t = d3.zoomTransform(canvas); drawProcess(); d3.select(canvas).call(pmZoom.transform, t); }));
+  renderPmPanel(m, loads, title);
+}
+function renderPmPanel(m, loads, title) {
+  const box = $("#pm-panel"), id = pmSelected;
+  if (!id) { box.innerHTML = `<div class="panel-head"><h2>Select a card</h2></div><div class="panel-body"><p class="hint">Click an agent seat or a lane to see what wakes it, what it wakes, and when it goes up to a person. The rest of the map fades so its path stands out.</p>
+    <div class="facts"><div><span class="k">Seats</span><span>${m.nodes.length}</span></div><div><span class="k">Agent seats</span><span>${m.nodes.filter((n) => n.seat_type === "agent").length}</span></div><div><span class="k">Connections</span><span>${m.edges.length}</span></div></div></div>`; return; }
+  if (id === "outside") { box.innerHTML = `<div class="panel-head"><h2>Outside your part of the chart</h2></div><div class="panel-body"><p>These events are caused by seats you cannot see, or by people with no seat. You see that work arrives, not who sent it.</p></div>`; return; }
+  const n = m.nodes.find((x) => x.id === id);
+  const inE = m.edges.filter((e) => e.to === id && e.kind === "event"), outE = m.edges.filter((e) => e.from === id && e.kind === "event");
+  const up = m.edges.filter((e) => e.from === id && e.kind !== "event");
+  const evLine = (e, other) => `<li><span class="cap-key">${esc(e.event)}</span> ${other}${e.label ? `<div><span class="sentence">${esc(e.label)}</span></div>` : ""}</li>`;
+  const ld = loads.filter((l) => l.seat === n.title);
+  box.innerHTML = `<div class="panel-head"><div><h2>${esc(n.title)}</h2><p class="hint">${n.seat_type === "agent" ? `Agent seat · answers to ${esc(title(n.reports_to))}` : "Person's seat"}</p></div></div>
+    <div class="panel-body">
+      ${inE.length ? `<div><h3>Woken by</h3><ul class="plain-list">${inE.map((e) => evLine(e, `from ${esc(title(e.from))}`)).join("")}</ul></div>` : n.seat_type === "agent" ? `<p class="hint">No event wakes it: it works when someone asks.</p>` : ""}
+      ${outE.length ? `<div><h3>${n.seat_type === "agent" ? "Its work wakes" : "Their work wakes"}</h3><ul class="plain-list">${outE.map((e) => evLine(e, `→ ${esc(title(e.to))}`)).join("")}</ul></div>` : ""}
+      ${up.length ? `<div><h3>Goes to ${esc(title(n.reports_to))}</h3><ul class="plain-list">${up.map((e) => `<li>${e.kind === "escalation" ? "When it has a question" : e.kind === "limit" ? `${capKey(e.capability)} beyond <span class="sentence">${esc(e.label)}</span>` : `${capKey(e.capability)} — a person confirms each one`}</li>`).join("")}</ul></div>` : ""}
+      ${ld.length ? `<div><h3>Waiting now</h3><ul class="plain-list">${ld.map((l) => `<li><span class="chip">${esc(l.pile)}</span> ${l.waiting ?? "—"} waiting${l.stuck ? `, <span class="overdue">${l.stuck} stuck</span>` : ""}</li>`).join("")}</ul></div>` : ""}
+      ${n.seat_type === "agent" && can("org_agent:read") && beneath(n.id, actingSeat()) ? `<a class="btn small primary" href="#agent-${n.id}">Open agent seat</a>` : ""}
+      ${n.seat_type === "human" && openItemsFor(n.id) && n.id === actingSeat() ? `<a class="btn small" href="#inbox">Open inbox</a>` : ""}
+    </div>`;
+}
+
+// setup — an agent is set up and changed by talking, not by forms.
+// The assistant turns plain words into proposed settings; each comes back as a
+// card the person confirms; nothing changes until "Apply" / "Apply
+// changes", which makes the same calls the seat page would, as the person,
+// through the same checks. In the prototype the "assistant" is a handful of
+// keyword rules standing in for the project's model (the seam Cradle ships).
+const setups = {};
+const JOBS = [
+  [/email|chase|remind|supplier|write to|contact/i, ["supplier_message:send", "invoice:read"]],
+  [/match|purchase order|\bpo\b|goods received/i, ["invoice:match", "invoice:read"]],
+  [/file|receive|intake|scan|new invoice/i, ["invoice:ingest"]],
+  [/note|annotate|flag|comment/i, ["invoice:annotate", "invoice:read"]],
+  [/payment run|prepare|batch|\bpay(ments?)?\b/i, ["payment_run:prepare", "payment_run:add_invoice", "invoice:read"]],
+  [/releas|send (the )?money|bank/i, ["payment_run:release"]],
+  [/payroll|hours|starter|leaver|timesheet/i, ["payroll_input:read", "payroll_input:check"]],
+  [/read|look at|see/i, ["invoice:read"]],
+];
+const CAP_WORDS = {
+  "invoice:read": "read invoices", "invoice:ingest": "file invoices that arrive by email", "invoice:match": "match invoices to orders",
+  "invoice:annotate": "add notes to invoices", "payment_run:prepare": "prepare payment runs", "payment_run:add_invoice": "add invoices to the open payment run",
+  "payment_run:release": "release payment runs to the bank", "supplier_message:send": "email suppliers",
+  "payroll_input:read": "read payroll inputs", "payroll_input:check": "check payroll inputs",
+};
+const capWords = (c) => CAP_WORDS[c] || c;
+const cap1 = (t) => t.replace(/^./, (x) => x.toUpperCase());
+const WHEN_WORDS = {
+  "invoice.ingest.succeeded": "a new invoice is filed", "invoice.match.succeeded": "an invoice is matched to its order",
+  "invoice.annotate.succeeded": "a note is added to an invoice", "payment_run.prepare.succeeded": "a payment run is prepared",
+  "payroll_input.check.succeeded": "a payroll input is checked",
+};
+const plainWhen = (k) => WHEN_WORDS[k] || EVENT_WORDS(k).toLowerCase();
+const hours = (h) => (h >= 24 && h % 24 === 0 ? `${h / 24} day${h > 24 ? "s" : ""}` : `${h} hours`);
+const WORD_NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, twelve: 12 };
+function readNumber(t) {
+  const m = t.replace(/,/g, "").match(/(\d+(\.\d+)?)\s*(k|thousand)?/i); if (m) return Number(m[1]) * (m[3] ? 1000 : 1);
+  const w = t.toLowerCase().match(/\b(one|two|three|four|five|six|seven|eight|twelve)\b/); return w ? WORD_NUM[w[1]] : null;
+}
+
+function jobCaps(text) { const want = new Set(); JOBS.forEach(([re, caps]) => { if (re.test(text)) caps.forEach((c) => want.add(c)); }); return [...want]; }
+// a limit is a set of parts, each with its own words; a change replaces only the parts it names
+const LIMIT_KINDS = [
+  ["record", /^facts\.supplier_on_record$/, () => "facts.supplier_on_record", () => "only to suppliers on record"],
+  ["day", /^day\.messages_sent < (\d+)$/, (n) => `day.messages_sent < ${n}`, (n) => `at most ${num(n)} emails a day`],
+  ["each", /^args\.total <= (\d+)$/, (n) => `args.total <= ${n}`, (n) => `runs of up to ${num(n)}`],
+  ["week", /^week\.payment_total \+ args\.total <= (\d+)$/, (n) => `week.payment_total + args.total <= ${n}`, (n) => `at most ${num(n)} a week`],
+];
+function limitParts(expr) {
+  const parts = {};
+  (expr || "").split(" && ").forEach((x) => { for (const [k, re] of LIMIT_KINDS) { const m = x.trim().match(re); if (m) parts[k] = m[1] ? Number(m[1]) : true; } });
+  return parts;
+}
+function limitFromParts(cap, parts) {
+  const used = LIMIT_KINDS.filter(([k]) => k in parts);
+  if (!used.length) return null;
+  return [cap, used.map(([k, , ex]) => ex(parts[k])).join(" && "), cap1(used.map(([k, , , w]) => w(parts[k])).join(", and "))];
+}
+function interpretLimit(text, caps, current = []) {
+  if (/\b(no|none|remove|without)\b.*\blimits?\b|^no limit|^none$/i.test(text)) return [];
+  const asked = {};
+  if (caps.includes("supplier_message:send")) {
+    const p = {};
+    if (/on record|known|existing|our suppliers/i.test(text)) p.record = true;
+    const day = text.match(/(\d[\d,]*)\s*(emails?|messages?)?\s*(a|per|each)\s*day/i); if (day) p.day = Number(day[1].replace(/,/g, ""));
+    if (Object.keys(p).length) asked["supplier_message:send"] = p;
+  }
+  if (caps.includes("payment_run:prepare")) {
+    const p = {};
+    const week = text.match(/([\d,.]+\s*k?)\s*(a|per)\s*week/i); if (week) p.week = readNumber(week[1]);
+    const each = text.replace(week ? week[0] : "\u0000", "").match(/(up to|under|below|at most|max(imum)?|no more than|to)\s*([\d,.]+\s*k?)/i); if (each) p.each = readNumber(each[3]);
+    if (Object.keys(p).length) asked["payment_run:prepare"] = p;
+  }
+  const out = Object.entries(asked).map(([cap, p]) => {
+    const was = current.find((l) => l[0] === cap);
+    return limitFromParts(cap, { ...(was ? limitParts(was[1]) : {}), ...p });
+  }).filter(Boolean);
+  return out.length ? out : null;
+}
+function interpretWhen(text, events) {
+  if (/only when (i|someone) ask|never|not on its own|when asked|stop (starting|waking)/i.test(text)) return [];
+  const out = [], add = (key, filter, sentence) => { if (events.includes(key)) out.push({ event_key: key, filter, filter_description: sentence }); };
+  if (/missing|no (order|po)|without (an? )?(order|po)/i.test(text)) add("invoice.annotate.succeeded", "body.reason == 'missing_po'", "When an invoice is noted as missing its order number");
+  else if (/note|flag/i.test(text)) add("invoice.annotate.succeeded", null, null);
+  if (/new invoice|arrives|filed|received|comes in/i.test(text)) add("invoice.ingest.succeeded", null, null);
+  if (/matched/i.test(text)) add("invoice.match.succeeded", null, null);
+  const over = text.match(/over\s*([\d,.]+\s*k?)/i);
+  if (over && out.length) { const n = readNumber(over[1]); out[0].filter = (out[0].filter ? out[0].filter + " && " : "") + `body.total > ${n}`; out[0].filter_description = (out[0].filter_description ? out[0].filter_description + ", over " : "Over ") + num(n); }
+  return out.length ? out : null;
+}
+function interpretBudget(text, caps) {
+  if (/\b(no|none|remove|unlimited)\b.*budget|^no budget|^none$/i.test(text)) return [];
+  const n = readNumber(text); if (n == null) return null;
+  const period = /day|daily/i.test(text) ? "day" : /week/i.test(text) ? "week" : "month";
+  const metric = /email|message/i.test(text) || (caps.includes("supplier_message:send") && !caps.includes("payment_run:prepare")) ? "messages_sent" : "payment_total";
+  return [{ metric, period, cap: n, warn_at: 0.8 }];
+}
+function interpretDeadline(text) {
+  const n = readNumber(text) || 1;
+  if (/week/i.test(text)) return n * 168; if (/day/i.test(text)) return n * 24; if (/hour/i.test(text)) return n; return null;
+}
+
+// the agreed plan, and how it differs from what the seat has now
+function currentPlan(id) {
+  const a = db.agents[id];
+  return {
+    caps: Object.keys(a.delegated),
+    ask: Object.fromEntries(Object.entries(a.delegated).filter(([c]) => CAPS[c] && CAPS[c][0] === "external").map(([c, d]) => [c, !d.preauthorized])),
+    limits: Object.entries(a.delegated).filter(([, d]) => d.condition).map(([c, d]) => [c, d.condition, d.description]),
+    when: a.subscriptions.map((s) => ({ event_key: s.event_key, filter: s.filter, filter_description: s.filter_description, pile: s.pile, stuck_after_hours: s.stuck_after_hours })),
+    budgets: a.budgets.map((b) => ({ ...b })), deadline: a.deadline,
+  };
+}
+function changes(id) {
+  const now = currentPlan(id), want = setups[id].plan, ops = [];
+  const lim = (p, c) => p.limits.find((l) => l[0] === c);
+  const asks = (p, c) => CAPS[c][0] === "irreversible" || (CAPS[c][0] === "external" && p.ask[c] !== false);
+  want.caps.filter((c) => !now.caps.includes(c)).forEach((c) => ops.push([`May now ${capWords(c)}`, () => api.delegate(id, c)]));
+  want.caps.forEach((c) => {
+    const a = lim(now, c), b = lim(want, c);
+    if ((a && a[1]) !== (b && b[1])) ops.push([b ? `Limit on ${capWords(c)}: <span class="sentence">${esc(b[2])}</span>${a ? ` <span class="cell-sub">(was “${esc(a[2])}”)</span>` : ""}` : `No limit on ${capWords(c)} <span class="cell-sub">(was “${esc(a[2])}”)</span>`, () => api.setCondition(id, c, b ? b[1] : null, b ? b[2] : null)]);
+    if (CAPS[c][0] === "external" && now.caps.includes(c) ? asks(now, c) !== asks(want, c) : CAPS[c][0] === "external" && want.ask[c] === false)
+      ops.push([asks(want, c) ? `Asks you before it can ${capWords(c)}` : `Goes ahead on its own to ${capWords(c)}, within its limit`, () => api.preauthorize(id, c, !asks(want, c))]);
+  });
+  const key = (w) => w.event_key + "|" + (w.filter || "");
+  now.when.filter((w) => !want.when.some((x) => key(x) === key(w))).forEach((w) => ops.push([`No longer starts when ${plainWhen(w.event_key)}`, () => api.unsubscribe(id, w.event_key)]));
+  want.when.filter((w) => !now.when.some((x) => key(x) === key(w))).forEach((w) => ops.push([`Starts when ${plainWhen(w.event_key)}${w.filter_description ? ` · <span class="sentence">${esc(w.filter_description)}</span>` : ""}`, () => api.subscribe(id, { ...w, pile: w.pile || null, stuck_after_hours: w.stuck_after_hours ?? null })]));
+  const bk = (b) => b.metric + "|" + b.period;
+  want.budgets.forEach((b) => { const o = now.budgets.find((x) => bk(x) === bk(b)); if (!o || o.cap !== b.cap || o.warn_at !== b.warn_at) ops.push([`Budget: ${num(b.cap)}${b.metric === "messages_sent" ? " emails" : ""} a ${b.period}${o ? ` <span class="cell-sub">(was ${num(o.cap)})</span>` : ""}`, () => api.setBudget(id, b.metric, b.period, b.cap, b.warn_at)]); });
+  now.budgets.filter((o) => !want.budgets.some((b) => bk(b) === bk(o))).forEach((o) => ops.push([`No ${o.period}ly budget <span class="cell-sub">(was ${num(o.cap)})</span>`, () => api.setBudget(id, o.metric, o.period, null)]));
+  if (want.deadline && want.deadline !== now.deadline) ops.push([`Questions go up after ${hours(want.deadline)} <span class="cell-sub">(was ${hours(now.deadline)})</span>`, () => api.setDeadline(id, want.deadline)]);
+  now.caps.filter((c) => !want.caps.includes(c)).forEach((c) => ops.push([`May no longer ${capWords(c)}`, () => api.revoke(id, c)]));
+  return ops;
+}
+const plannedEvents = (id) => EVENTS.filter((e) => !e.endsWith(".failed") && hears(setups[id].plan.caps, e));
+
+// the conversation
+function say(id, text, chips = [], card = null) { setups[id].msgs.push({ from: "assistant", text, chips, card }); }
+function heard(id, text) { setups[id].msgs.push({ from: "person", text }); }
+const MENU = ["Let it do something more", "Stop it doing something", "Change a limit", "Change when it starts", "Change its budget", "Change the deadline", "That's all"];
+function setupState(id, mode) {
+  if (setups[id] && setups[id].step === "done" && setups[id].shown) delete setups[id];   // a finished conversation starts afresh next visit
+  if (setups[id] && setups[id].step === "done") setups[id].shown = true;
+  if (!setups[id] || setups[id].mode !== mode) {
+    const p = pos(id), edit = mode === "edit";
+    setups[id] = { mode, step: edit ? "menu" : "job", plan: edit ? currentPlan(id) : { caps: [], ask: {}, limits: [], when: [], budgets: [], deadline: null }, msgs: [] };
+    if (edit) {
+      say(id, `Here is how ${p.title} works now:`, [], { type: "current" });
+      say(id, "What would you like to change? Say it in your own words, or pick one.", MENU);
+    } else {
+      say(id, `${p.title} is on the chart, reporting to ${pos(p.reports_to).title}. It can't do anything yet.`);
+      say(id, "In your own words, what should it do? For example: “chase suppliers for missing order numbers”.", ["Chase suppliers for missing order numbers", "Match new invoices to their orders", "Prepare the weekly payment run"]);
+    }
+  }
+  return setups[id];
+}
+function ask(id, step) {
+  const st = setups[id], plan = st.plan, boss = pos(pos(id).reports_to).title;
+  st.step = step;
+  if (step === "menu") say(id, "Anything else?", MENU);
+  else if (step === "job") say(id, st.mode === "edit" ? "What else should it be able to do?" : "What should it do?", []);
+  else if (step === "remove") say(id, "What should it stop doing?", plan.caps.map((c) => cap1(capWords(c))));
+  else if (step === "ask") {
+    const ext = plan.caps.filter((c) => CAPS[c][0] === "external");
+    if (!ext.length) return ask(id, st.mode === "edit" ? "menu" : "limit");
+    say(id, `${cap1(ext.map(capWords).join(" and "))} reaches outside the company, so by default it asks you before each one. Should it ask every time, or go ahead on its own within a limit?`, ["Ask me every time", "Go ahead on its own"]);
+  } else if (step === "limit") {
+    const acting = plan.caps.filter((c) => CAPS[c][0] !== "read");
+    if (!acting.length) { say(id, "It only reads, so it needs no limit."); return ask(id, st.mode === "edit" ? "menu" : "when"); }
+    const hint = plan.caps.includes("payment_run:prepare") ? ["Runs up to 25,000, and 50,000 a week", "Runs up to 30,000"] : plan.caps.includes("supplier_message:send") ? ["Only suppliers on record, 20 a day", "Only suppliers on record"] : [];
+    say(id, st.mode === "edit" ? "What should the limit be? Anything beyond it comes to you to decide." : "Should there be a limit on what it does alone? Anything beyond it comes to you to decide.", [...hint, "No limit"]);
+  } else if (step === "when") {
+    const ev = plannedEvents(id), offer = ev.filter((k) => WHEN_WORDS[k] && k !== "invoice.annotate.succeeded").slice(0, 2).map((k) => `When ${plainWhen(k)}`);
+    if (!ev.length) { say(id, "Nothing it may do lets it notice business events yet, so it works when someone asks."); return ask(id, st.mode === "edit" ? "menu" : "budget"); }
+    say(id, "When should it start work on its own? Or only when someone asks it?", [...offer, ...(ev.includes("invoice.annotate.succeeded") ? ["When an invoice is missing its order number"] : []), "Only when asked"]);
+  } else if (step === "budget") say(id, "Should it have a budget, so it stops and asks you when it reaches it?", plan.caps.includes("supplier_message:send") ? ["400 emails a month", "No budget"] : plan.caps.includes("payment_run:prepare") ? ["50,000 a week", "No budget"] : ["No budget"]);
+  else if (step === "deadline") { const above = pos(pos(pos(id).reports_to).reports_to); say(id, `When it asks ${boss} something and nobody answers, how long before it goes up to ${above ? above.title : "the seat above"}?`, ["A day", "8 hours", "Two days"]); }
+  else if (step === "review") {
+    if (st.mode === "edit" && !changes(id).length) { say(id, "Nothing has changed, so there is nothing to apply.", MENU.slice(0, -1)); st.step = "menu"; return; }
+    say(id, st.mode === "edit" ? "Here is what will change. Nothing changes until you apply it." : "That's everything. Here is how it will work. Nothing changes until you apply it.", [], { type: "review" });
+  }
+}
+const after = (id, next) => ask(id, setups[id].mode === "edit" ? "menu" : next);
+function answer(id, text) {
+  const st = setups[id], plan = st.plan, a = api.agent(id), boss = pos(a.reports_to).title;
+  heard(id, text);
+  if (st.step === "menu") {
+    if (/that'?s all|done|nothing( else)?|no more|finish/i.test(text)) return ask(id, "review");
+    if (/^let it do|more|also|add|let it|can it/i.test(text) && !jobCaps(text).length) return ask(id, "job");
+    if (/^stop it doing|stop|no longer|don'?t let|remove|revoke/i.test(text) && !/limit|budget|starting|waking/i.test(text)) return jobCaps(text).length ? removeCaps(id, text) : ask(id, "remove");
+    if (/limit|up to|at most|under|on record|a day|a week/i.test(text)) return /^change a limit$/i.test(text) ? ask(id, "limit") : (st.step = "limit", answer2(id, text));
+    if (/budget|a month/i.test(text)) return /^change its budget$/i.test(text) ? ask(id, "budget") : (st.step = "budget", answer2(id, text));
+    if (/deadline|hours?|days?/i.test(text)) return /^change the deadline$/i.test(text) ? ask(id, "deadline") : (st.step = "deadline", answer2(id, text));
+    if (/when|start|wake|arriv|matched|asked/i.test(text)) return /^change when it starts$/i.test(text) ? ask(id, "when") : (st.step = "when", answer2(id, text));
+    if (/ask (me )?(first|before|every)|without asking|on its own/i.test(text)) { st.step = "ask"; return answer2(id, text); }
+    if (jobCaps(text).length) { st.step = "job"; return answer2(id, text); }
+    say(id, "I'm not sure which part to change. Pick one, or say it another way.", MENU); return;
+  }
+  answer2(id, text);
+}
+const STOP = {
+  "invoice:read": /read(ing)? invoices/i, "invoice:ingest": /fil(e|ing)|intake/i, "invoice:match": /match/i, "invoice:annotate": /note|annotat/i,
+  "payment_run:prepare": /prepar/i, "payment_run:add_invoice": /add(ing)? invoices? to/i, "payment_run:release": /releas|bank/i,
+  "supplier_message:send": /email|chas|supplier/i, "payroll_input:read": /read(ing)? payroll/i, "payroll_input:check": /check/i,
+};
+function removeCaps(id, text) {
+  const st = setups[id], exact = st.plan.caps.filter((c) => capWords(c) === text.toLowerCase());
+  const picked = exact.length ? exact : st.plan.caps.filter((c) => STOP[c] && STOP[c].test(text));
+  if (!picked.length) { say(id, "It can't do that now, so there is nothing to stop."); return ask(id, "menu"); }
+  say(id, "It will stop:", [], { type: "remove", data: picked, state: "pending" }); st.step = "confirm-remove";
+}
+function answer2(id, text) {
+  const st = setups[id], plan = st.plan, a = api.agent(id), boss = pos(a.reports_to).title;
+  if (st.step === "job") {
+    const all = jobCaps(text), held = [...a.delegable, ...plan.caps];
+    const caps = all.filter((c) => held.includes(c) && !plan.caps.includes(c)), missing = all.filter((c) => !held.includes(c));
+    if (!caps.length && all.some((c) => plan.caps.includes(c)) && !missing.length) { say(id, "It can already do that."); return after(id, "ask"); }
+    if (missing.length && !caps.length) { say(id, `${boss} doesn't hold ${missing.map((c) => `“${capWords(c)}”`).join(" or ")}, so this agent can't be given it. An agent only gets what the seat above it holds. What else could it do?`); return; }
+    if (!caps.length) { say(id, "I couldn't tell which of your capabilities that needs. Could you say it another way? Here is what it could be given:", a.delegable.filter((c) => CAP_WORDS[c] && !plan.caps.includes(c)).slice(0, 4).map((c) => cap1(capWords(c)))); return; }
+    say(id, `So it needs to ${caps.map(capWords).join(", ")}.${missing.length ? ` It can't ${missing.map(capWords).join(" or ")}: ${boss} doesn't hold that.` : ""}`, [], { type: "caps", data: caps, state: "pending" });
+    st.step = "confirm-caps";
+  } else if (st.step === "remove") removeCaps(id, text);
+  else if (st.step === "ask") {
+    const alone = /own|without|go ahead|don'?t ask|no need/i.test(text);
+    plan.caps.filter((c) => CAPS[c][0] === "external").forEach((c) => (plan.ask[c] = !alone));
+    say(id, alone ? "Fine: it goes ahead on its own, within its limit." : "Fine: it asks you before each one.");
+    after(id, "limit");
+  } else if (st.step === "limit") {
+    const lim = interpretLimit(text, plan.caps, st.mode === "edit" ? plan.limits : []);
+    if (lim === null) { say(id, "I didn't catch a limit there. You could say “runs up to 25,000”, “only suppliers on record”, or “no limit”."); return; }
+    say(id, lim.length ? "Here is the limit as I understood it:" : "No limit: within what it may do, it acts alone.", [], { type: "limits", data: lim, state: "pending" }); st.step = "confirm-limits";
+  } else if (st.step === "when") {
+    const w = interpretWhen(text, plannedEvents(id));
+    if (w === null) { say(id, "I couldn't match that to something that happens in the business. You could say “when a new invoice arrives” or “only when asked”."); return; }
+    say(id, w.length ? "It will start on its own:" : "It will only work when someone asks it.", [], { type: "when", data: w, state: "pending" }); st.step = "confirm-when";
+  } else if (st.step === "budget") {
+    const b = interpretBudget(text, plan.caps);
+    if (b === null) { say(id, "How much, and per day, week or month? For example “400 emails a month”. Or “no budget”."); return; }
+    say(id, b.length ? "The budget:" : "No budget.", [], { type: "budgets", data: b, state: "pending" }); st.step = "confirm-budgets";
+  } else if (st.step === "deadline") {
+    const h = interpretDeadline(text);
+    if (!h) { say(id, "How long, in hours or days?"); return; }
+    plan.deadline = h; say(id, `${hours(h)}, then it goes up.`); after(id, "review");
+  } else if (st.step.startsWith("confirm-")) say(id, "Use the buttons on the card to accept it, or press “Change it” and tell me again.");
+}
+function confirmCard(id, accept) {
+  const st = setups[id], kind = st.step.slice(8), card = [...st.msgs].reverse().find((m) => m.card && m.card.type === kind);
+  const redo = { caps: "job", remove: "remove", limits: "limit", when: "when", budgets: "budget" }[kind];
+  if (!accept) { card.card.state = "changed"; st.step = redo; say(id, "All right, tell me again in your own words."); return; }
+  card.card.state = "accepted";
+  const plan = st.plan, d = card.card.data;
+  if (kind === "caps") { plan.caps = [...new Set([...plan.caps, ...d])]; return ask(id, d.some((c) => CAPS[c][0] === "external") ? "ask" : st.mode === "edit" ? (d.some((c) => CAPS[c][0] !== "read") ? "menu" : "menu") : "limit"); }
+  if (kind === "remove") {
+    plan.caps = plan.caps.filter((c) => !d.includes(c));
+    plan.limits = plan.limits.filter((l) => plan.caps.includes(l[0]));
+    plan.when = plan.when.filter((w) => hears(plan.caps, w.event_key));
+    return ask(id, "menu");
+  }
+  if (kind === "limits") { plan.limits = d.length ? [...plan.limits.filter((l) => !d.some((x) => x[0] === l[0])), ...d] : []; return after(id, "when"); }
+  if (kind === "when") { plan.when = d.length ? (st.mode === "edit" ? [...plan.when.filter((w) => !d.some((x) => x.event_key === w.event_key)), ...d] : d) : []; return after(id, "budget"); }
+  if (kind === "budgets") { plan.budgets = d.length ? [...plan.budgets.filter((b) => !d.some((x) => x.metric === b.metric && x.period === b.period)), ...d] : []; return after(id, "deadline"); }
+}
+function apply(id) {
+  const ops = changes(id);
+  ops.forEach(([, run]) => run());
+  const st = setups[id]; st.step = "done";
+  say(id, st.mode === "edit" ? `Done: ${ops.length} change${ops.length === 1 ? "" : "s"} applied to ${pos(id).title}.` : `${pos(id).title} is set up. Anything it can't settle alone comes to your inbox. To change it later, open its page and choose “Change with the assistant”.`);
+}
+
+function cardBody(id, card) {
+  if (card.type === "caps" || card.type === "remove") return `<ul class="plain-list">${card.data.map((c) => `<li>${esc(cap1(capWords(c)))} ${riskBadge(c)}${card.type === "caps" && CAPS[c][0] === "irreversible" ? `<div class="cell-sub">You confirm every one of these.</div>` : ""}</li>`).join("")}</ul>`;
+  if (card.type === "limits") return card.data.length ? `<ul class="plain-list">${card.data.map(([c, expr, words]) => `<li><span class="sentence">${esc(words)}</span><div class="cell-sub">on ${esc(capWords(c))}</div><details><summary>The rule that runs</summary><code>${esc(expr)}</code></details></li>`).join("")}</ul>` : `<p>No limits.</p>`;
+  if (card.type === "when") return card.data.length ? `<ul class="plain-list">${card.data.map((w) => `<li>When ${esc(plainWhen(w.event_key))}${w.filter_description ? ` · <span class="sentence">${esc(w.filter_description)}</span>` : ""}<details><summary>Exactly</summary><code>${esc(w.event_key)}${w.filter ? ` if ${esc(w.filter)}` : ""}</code></details></li>`).join("")}</ul>` : `<p>Only when someone asks.</p>`;
+  if (card.type === "budgets") return card.data.length ? `<ul class="plain-list">${card.data.map((b) => `<li>${num(b.cap)} ${b.metric === "messages_sent" ? "emails" : ""} a ${b.period}<div class="cell-sub">warns you at ${Math.round(b.warn_at * 100)}%, stops and asks at 100%</div></li>`).join("")}</ul>` : `<p>No budget.</p>`;
+  if (card.type === "current") return planSummary(id, true, currentPlan(id));
+  return "";
+}
+function planSummary(id, final, plan = setups[id].plan) {
+  const boss = pos(pos(id).reports_to).title, row = (k, v) => `<div><span class="k">${k}</span><span>${v}</span></div>`, none = (t) => `<span class="cell-sub">${t}</span>`;
+  return `<div class="facts">
+    ${row("May do", plan.caps.length ? plan.caps.map((c) => esc(capWords(c))).join("<br>") : none(final ? "nothing" : "not decided yet"))}
+    ${row("Asks first", plan.caps.length ? plan.caps.filter((c) => CAPS[c][0] === "irreversible" || (CAPS[c][0] === "external" && plan.ask[c] !== false)).map((c) => esc(capWords(c))).join("<br>") || none("never, within its limits") : none("—"))}
+    ${row("Limits", plan.limits.length ? plan.limits.map(([, , w]) => `<span class="sentence">${esc(w)}</span>`).join("<br>") : none(final ? "none" : "—"))}
+    ${row("Starts when", plan.when.length ? plan.when.map((w) => esc(plainWhen(w.event_key)) + (w.filter_description ? ` <span class="cell-sub">(${esc(w.filter_description)})</span>` : "")).join("<br>") : none(final ? "only when asked" : "—"))}
+    ${row("Budget", plan.budgets.length ? plan.budgets.map((b) => `${num(b.cap)}${b.metric === "messages_sent" ? " emails" : ""} a ${b.period}`).join("<br>") : none(final ? "none" : "—"))}
+    ${row("Questions go to", `${esc(boss)}${plan.deadline ? `, then up after ${hours(plan.deadline)}` : ""}`)}
+  </div>`;
+}
+function setupView(id, mode) {
+  const p = pos(id); if (!p || p.seat_type !== "agent") throw notFound("agent seat", id);
+  api.agent(id);   // the same reach check as the seat page
+  const st = setupState(id, mode), last = st.msgs[st.msgs.length - 1], edit = mode === "edit";
+  const ops = st.step === "review" ? changes(id) : [];
+  const thread = st.msgs.map((m, i) => {
+    if (m.from === "person") return `<div class="msg person"><span>${esc(m.text)}</span></div>`;
+    const c = m.card;
+    const cardHtml = !c ? "" : c.type === "review"
+      ? `<div class="setup-card"><h3>${esc(p.title)}</h3>${edit ? `<ul class="plain-list diff">${(st.step === "review" ? ops : c.ops || []).map(([t]) => `<li>${t}</li>`).join("")}</ul>` : planSummary(id, true)}${st.step === "review" && i === st.msgs.length - 1 ? `<div class="row"><button class="btn primary" type="button" id="turn-on">${edit ? `Apply ${ops.length} change${ops.length === 1 ? "" : "s"}` : "Apply"}</button><button class="btn" type="button" id="start-over">${edit ? "Discard changes" : "Start over"}</button></div><div id="setup-alert"></div>` : ""}</div>`
+      : c.type === "current" ? `<div class="setup-card">${cardBody(id, c)}</div>`
+      : `<div class="setup-card ${c.state}">${cardBody(id, c)}${c.state === "pending" && i === st.msgs.length - 1 ? `<div class="row"><button class="btn primary small" type="button" data-accept>${{ caps: "Looks right", remove: "Yes, stop it", limits: "Use this", when: "Use this", budgets: "Use this" }[c.type]}</button><button class="btn small" type="button" data-change>Change it</button></div>` : c.state === "accepted" ? `<span class="badge ok">Agreed</span>` : `<span class="badge muted">Changed</span>`}</div>`;
+    return `<div class="msg assistant"><span class="meta"><span class="brand-mark sm" aria-hidden="true"></span>Setup assistant</span><span>${esc(m.text)}</span>${cardHtml}</div>`;
+  }).join("");
+  const locked = st.step.startsWith("confirm-") || st.step === "review";
+  const chips = st.step !== "done" && last.from === "assistant" && last.chips && last.chips.length ? `<div class="chips setup-chips">${last.chips.map((c) => `<button class="btn small" type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : "";
+  return `<div class="single wide">
+    <div><p class="crumb"><a href="#agents">My agents</a> / ${edit ? `<a href="#agent-${id}">${esc(p.title)}</a> / change` : "new"}</p>
+    <div class="page-head"><div><div class="row"><h1>${edit ? "Changing" : "Setting up"} ${esc(p.title)}</h1><span class="badge agent">${ROBOT}agent seat</span></div><p class="sub">Answer in your own words. You'll see every ${edit ? "change" : "setting"} before anything is ${edit ? "applied" : "turned on"}.</p></div>
+      <a class="btn" href="#agent-${id}">${edit ? "Back to its page" : "Use the detailed page instead"}</a></div></div>
+    <div class="oc-layout">
+      <section class="panel setup-chat" aria-label="Setup conversation"><div class="thread" id="setup-thread">${thread}</div>
+        ${st.step === "done" ? `<div class="composer"><div class="row"><a class="btn primary" href="#agent-${id}">Open ${esc(p.title)}</a><a class="btn" href="#agents">My agents</a></div></div>`
+          : `<div class="composer">${chips}<form class="row" id="setup-form" style="flex-wrap:nowrap"><label class="sr-only" for="setup-in">Your answer</label><input class="input" id="setup-in" autocomplete="off" placeholder="${edit ? "e.g. raise the limit to 30,000" : "Type your answer"}" ${locked ? "disabled" : ""}><button class="btn primary" type="submit" ${locked ? "disabled" : ""}>Send</button></form></div>`}
+      </section>
+      <aside class="panel oc-panel"><div class="panel-head"><div><h2>${edit ? "After the changes" : "So far"}</h2><p class="hint">${edit ? "Updates as you agree each change." : "Fills in as you agree each part."}</p></div></div><div class="panel-body">${planSummary(id, edit || st.step === "done" || st.step === "review")}</div></aside>
+    </div>
+    <div class="note">The assistant turns words into proposed settings and shows each one back in plain words, with the exact rule behind "The rule that runs". It never changes anything itself: the final button makes only the calls in the list, as you, and the server checks each one; a refusal comes back in the server's words. Cradle ships this as a seam: the project plugs in its own model, which may only propose from <code>delegable</code>, <code>subscribable</code> and the declared piles, and a limit as a sentence plus an expression. Without a model, a scripted stand-in like this prototype's keyword rules keeps the flow testable.</div>
+  </div>`;
+}
+function wireSetup(id) {
+  const thread = $("#setup-thread"); if (thread) thread.scrollTop = thread.scrollHeight;
+  const go = (text) => { if (!text.trim()) return; answer(id, text.trim()); render(); setTimeout(() => $("#setup-in") && $("#setup-in").focus(), 0); };
+  if ($("#setup-form")) $("#setup-form").onsubmit = (e) => { e.preventDefault(); go($("#setup-in").value); };
+  $$("[data-chip]").forEach((b) => (b.onclick = () => go(b.dataset.chip)));
+  if ($("[data-accept]")) $("[data-accept]").onclick = () => { confirmCard(id, true); render(); };
+  if ($("[data-change]")) $("[data-change]").onclick = () => { confirmCard(id, false); render(); };
+  if ($("#start-over")) $("#start-over").onclick = () => { delete setups[id]; if (location.hash.startsWith("#change-")) location.hash = "#agent-" + id; else render(); };
+  if ($("#turn-on")) $("#turn-on").onclick = () => attempt(() => apply(id), $("#setup-alert"), () => toast(setups[id].mode === "edit" ? "Changes applied" : `${pos(id).title} is set up`));
+}
+
+// agents
+function agentsView() {
+  const list = api.agents();
+  return `<div class="single">
+    <div class="page-head"><div><h1>My agents</h1><p class="sub">The agent seats beneath ${esc(pos(actingSeat()).title)}. You answer for what they do.</p></div>${can("org_agent:create") ? `<button class="btn primary" type="button" id="new-agent">New agent seat</button>` : ""}</div>
+    <div id="page-alert"></div>
+    <div class="panel">${list.length ? `<div class="table-wrap"><table><thead><tr><th>Agent seat</th><th>Reports to</th><th>May do</th><th>Limits</th></tr></thead><tbody>${list.map((a) => `<tr class="link-row" data-href="#agent-${a.id}"><td class="cell-title">${esc(a.title)}</td><td>${esc(pos(a.reports_to).title)}</td><td><div class="chips">${a.delegated.map((k) => `<span class="chip">${esc(k)}</span>`).join("") || `<span class="cell-sub">nothing yet</span>`}</div></td><td>${Object.values(a.limits).map((l) => `<div class="sentence">${esc(l.description)}</div>`).join("") || `<span class="cell-sub">none</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">No agent seats yet.</p>`}</div>
+  </div>`;
+}
+function agentView(id) {
+  const a = api.agent(id);
+  const del = a.delegated.map((k) => {
+    const d = db.agents[id].delegated[k], inEffect = a.effective.includes(k), risk = CAPS[k][0];
+    return `<tr><td>${capKey(k)} ${riskBadge(k)}<div class="cell-sub">${esc(CAPS[k][1])}</div>${inEffect ? "" : `<div class="cell-sub" style="color:var(--ds-error)">Not in effect: the seat above no longer holds it.</div>`}</td>
+      <td>${d.condition ? `<div class="sentence">${esc(d.description)}</div><details><summary>The rule that runs</summary><code>${esc(d.condition)}</code></details>` : `<span class="cell-sub">No limit</span>`}
+        ${can("org_agent:set_condition") ? `<div><button class="btn small" type="button" data-limit="${k}">${d.condition ? "Change" : "Set a limit"}</button></div>` : ""}</td>
+      <td>${risk === "irreversible" ? `<span class="cell-sub">A person confirms every time</span>` : risk === "external" ? `<label class="row"><input type="checkbox" data-preauth="${k}" ${d.preauthorized ? "checked" : ""} ${can("org_agent:preauthorize") ? "" : "disabled"}> Without asking</label><div class="cell-sub">${d.preauthorized ? "Within its limit" : "A person confirms each one"}</div>` : `<span class="cell-sub">Alone, within its limit</span>`}</td>
+      <td class="actions">${can("org_agent:revoke") ? `<button class="btn small danger" type="button" data-revoke="${k}">Revoke</button>` : ""}</td></tr>`;
+  }).join("");
+  const subs = a.subscriptions.map((s) => `<tr><td><span class="cap-key">${esc(s.event_key)}</span><div class="cell-sub">${esc(EVENT_WORDS(s.event_key))}</div></td>
+    <td>${s.filter ? `<div class="sentence">${esc(s.filter_description)}</div><details><summary>The rule that runs</summary><code>${esc(s.filter)}</code></details>` : `<span class="cell-sub">Every one</span>`}</td>
+    <td>${s.pile ? `<span class="chip">${esc(s.pile)}</span><div class="cell-sub">${s.stuck_after_hours ? `stuck after ${s.stuck_after_hours} h` : "swept, no deadline"}</div>` : `<span class="cell-sub">No sweep — a lost event is missed</span>`}</td>
+    <td class="actions">${can("org_agent:unsubscribe") ? `<button class="btn small danger" type="button" data-unsub="${esc(s.event_key)}">Stop</button>` : ""}</td></tr>`).join("");
+  const budgets = a.budgets.map((b) => { const share = b.spent / b.cap; return `<tr><td class="cell-title mono">${esc(b.metric)}</td><td>per ${b.period}</td>
+    <td style="min-width:200px"><div class="bar ${share >= 1 ? "full" : share >= b.warn_at ? "warn" : ""}"><span style="width:${Math.min(100, share * 100)}%"></span><i style="left:${b.warn_at * 100}%"></i></div><div class="cell-sub">${num(b.spent)} of ${num(b.cap)} · warns at ${Math.round(b.warn_at * 100)}%</div></td>
+    <td class="actions">${can("org_agent:set_budget") ? `<button class="btn small" type="button" data-budget="${esc(b.metric)}|${b.period}">Change</button>` : ""}</td></tr>`; }).join("");
+  return `<div class="single">
+    <div><p class="crumb"><a href="#agents">My agents</a> / ${esc(a.title)}</p>
+    <div class="page-head"><div><div class="row"><h1>${esc(a.title)}</h1><span class="badge agent">${ROBOT}agent seat</span></div><p class="sub">Reports to ${esc(pos(a.reports_to).title)} · its items come to that seat, due within ${a.deadline} h</p></div>
+      <div class="row">${can("org_agent:delegate") ? `<a class="btn primary" href="#change-${id}">Change with the assistant</a>` : ""}${can("org_agent:set_deadline") ? `<button class="btn" type="button" id="deadline">Item deadline</button>` : ""}${can("org_agent:move") ? `<button class="btn" type="button" id="move">Move</button>` : ""}${can("org_agent:retire") ? `<button class="btn danger" type="button" id="retire">Retire</button>` : ""}</div></div></div>
+    <div id="page-alert"></div>
+    <section class="panel" aria-labelledby="del-h"><div class="panel-head"><div><h2 id="del-h">What it may do</h2><p class="hint">Delegated from ${esc(pos(a.reports_to).title)}'s own capabilities, never more than that seat holds.</p></div>${can("org_agent:delegate") ? `<button class="btn" type="button" id="delegate">Delegate a capability</button>` : ""}</div>
+      ${a.delegated.length ? `<div class="table-wrap"><table><thead><tr><th>Capability</th><th>Limit</th><th>Asks first?</th><th></th></tr></thead><tbody>${del}</tbody></table></div>` : `<p class="empty">Nothing delegated: the agent can only ask questions.</p>`}
+      <div class="panel-body"><div class="note">A limit is shown as the sentence a person approved; the expression is what runs, behind "The rule that runs". A call beyond it is not refused outright: it becomes a "Beyond limits" item in the inbox. Irreversible capabilities always come to a person.</div></div></section>
+    <section class="panel" aria-labelledby="sub-h"><div class="panel-head"><div><h2 id="sub-h">Work it picks up</h2><p class="hint">The business events that wake it. Without one, it only works when asked.</p></div>${can("org_agent:subscribe") ? `<button class="btn" type="button" id="subscribe">Add</button>` : ""}</div>
+      ${a.subscriptions.length ? `<div class="table-wrap"><table><thead><tr><th>Event</th><th>Only when</th><th>Safety sweep</th><th></th></tr></thead><tbody>${subs}</tbody></table></div>` : `<p class="empty">Not woken by any event.</p>`}
+      <div class="panel-body"><div class="note">The Add form offers only <code>subscribable</code>: events this seat could hear now. A seat hears an event on a resource it can read. Delegate <code>payroll_input:read</code> to a seat and its payroll events appear here.</div></div></section>
+    <section class="panel" aria-labelledby="bud-h"><div class="panel-head"><div><h2 id="bud-h">Budgets</h2><p class="hint">At the warning share you get an item; at 100% it stops and asks.</p></div>${can("org_agent:set_budget") ? `<button class="btn" type="button" id="add-budget">Add budget</button>` : ""}</div>
+      ${a.budgets.length ? `<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Period</th><th>This period</th><th></th></tr></thead><tbody>${budgets}</tbody></table></div>` : `<p class="empty">No budgets.</p>`}</section>
+    <details class="panel" style="padding:12px 16px"><summary>What it can actually do now (${a.effective.length})</summary><div class="chips" style="margin-top:8px">${a.effective.map((k) => `<span class="chip">${esc(k)}</span>`).join("")}</div></details>
+  </div>`;
+}
+
+// spend
+let spendPeriod = "week";
+function spendView() {
+  const s = api.spend(spendPeriod);
+  const rows = s.seats.flatMap((seat) => Object.entries(seat.spent).map(([m, v], i) => `<tr>${i === 0 ? `<td rowspan="${Object.keys(seat.spent).length}" class="cell-title"><a href="#agent-${seat.id}">${esc(seat.title)}</a></td>` : ""}
+    <td class="mono">${esc(m)}</td><td class="num">${num(v.amount)}</td><td class="num">${v.cap == null ? `<span class="cell-sub">no ${spendPeriod}ly budget</span>` : num(v.cap)}</td>
+    <td style="min-width:160px">${v.cap == null ? "" : `<div class="bar ${v.amount / v.cap >= 1 ? "full" : v.amount / v.cap >= 0.8 ? "warn" : ""}"><span style="width:${Math.min(100, (v.amount / v.cap) * 100)}%"></span></div>`}</td></tr>`)).join("");
+  return `<div class="single">
+    <div class="page-head"><div><h1>Spend</h1><p class="sub">What the agent seats beneath you have used this ${spendPeriod}, against their budgets.</p></div>
+      <div class="seg-group" role="group" aria-label="Period">${["day", "week", "month"].map((p) => `<button class="seg" type="button" data-period="${p}" aria-pressed="${p === spendPeriod}">${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</div></div>
+    <div class="panel"><div class="table-wrap"><table><thead><tr><th>Agent seat</th><th>Metric</th><th class="num">Used</th><th class="num">Budget</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="panel"><div class="panel-head"><h2>Totals</h2><span class="hint">Across the seats, per metric</span></div><div class="table-wrap"><table><tbody>${Object.entries(s.totals).map(([m, v]) => `<tr><td class="mono">${esc(m)}</td><td class="num">${num(v)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="note">A metric is whatever a capability declares in its ledger (<code>ledger={"payment_total": "total"}</code>): money, messages, documents. The units are the project's; show them in the project's own words.</div>
+  </div>`;
+}
+
+// process
+function processTabs(active) {
+  return `<div class="seg-group" role="group" aria-label="View">${[["process", "Map"], ["bottlenecks", "Bottlenecks"]].filter(([k]) => k !== "bottlenecks" || can("org_process:read_bottlenecks"))
+    .map(([k, l]) => `<button class="seg" type="button" data-go="#${k}" aria-pressed="${k === active}">${l}</button>`).join("")}</div>`;
+}
+function bottlenecksView() {
+  const b = api.bottlenecks();
+  return `<div class="single">
+    <div class="page-head"><div><h1>Bottlenecks</h1><p class="sub">Where work is waiting in your part of the chart.</p></div>${processTabs("bottlenecks")}</div>
+    <section class="panel" aria-labelledby="piles-h"><div class="panel-head"><div><h2 id="piles-h">Waiting in piles</h2><p class="hint">Records in the state an agent seat works on, counted by the safety sweep.</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Seat</th><th>Pile</th><th class="num">Waiting</th><th class="num">Stuck</th><th>Oldest</th></tr></thead><tbody>${b.piles.map((p) => `<tr><td class="cell-title">${esc(p.seat)}</td><td><span class="chip">${esc(p.pile)}</span></td><td class="num">${p.waiting == null ? "—" : num(p.waiting) + (p.more ? "+" : "")}</td><td class="num">${p.stuck == null ? `<span class="cell-sub">no limit</span>` : p.stuck ? `<span class="overdue">${p.stuck}</span>` : "0"}</td><td>${p.oldest ? ago(p.oldest) : ""}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="panel" aria-labelledby="bi-h"><div class="panel-head"><h2 id="bi-h">Open inbox items</h2></div>
+      <div class="table-wrap"><table><thead><tr><th>Seat</th><th>Kind</th><th class="num">Open</th><th class="num">Overdue</th></tr></thead><tbody>${b.items.map((i) => `<tr><td class="cell-title">${esc(i.title)}</td><td>${kindBadge(i.kind)}</td><td class="num">${i.open}</td><td class="num">${i.overdue ? `<span class="overdue">${i.overdue}</span>` : "0"}</td></tr>`).join("")}</tbody></table></div></section>
+    <div class="note">Counts stop at 100 and say "100+" (<code>more</code>). A pile that fails to count shows "—" rather than zero, so a broken query never reads as "nothing waiting".</div>
+  </div>`;
+}
+function caseView(ref) {
+  const c = api.caseView(ref);
+  return `<div class="single">
+    <div><p class="crumb"><a href="#process">Process</a> / case</p><div class="page-head"><div><h1 class="mono" style="font-size:20px">${esc(c.case)}</h1>
+      <p class="sub">${c.where.last_step ? `Last step ${capKey(c.where.last_step)}` : "No steps yet"}${c.where.waiting_on.length ? ` · waiting on ${c.where.waiting_on.map(esc).join(", ")}` : ""}${c.working_now.length ? ` · ${esc(c.working_now[0].seat)} is working on it now` : ""}</p></div></div></div>
+    <section class="panel" aria-labelledby="hist-h"><div class="panel-head"><div><h2 id="hist-h">History</h2><p class="hint">Every action on this record, and on records it was handled with.</p></div></div>
+      ${c.history.length ? `<ul class="timeline">${c.history.map((s) => `<li><span class="t">${clock(s.at)}</span><span class="dot ${s.actor_kind === "human" ? "person" : ""}"></span><span>${capKey(s.capability)} by ${esc(s.seat || "someone with no seat")} ${s.actor_kind === "agent" ? `<span class="badge agent">${ROBOT}agent</span>` : ""}${s.item_id ? ` · approved in <a href="#item-${s.item_id}">its inbox item</a>` : ""}
+        ${s.case !== c.case || s.related.length ? `<div class="chips" style="margin-top:4px">${s.case !== c.case ? caseChip(s.case) : ""}${s.related.filter((r) => r !== c.case).map(caseChip).join("")}</div>` : ""}</span></li>`).join("")}</ul>` : `<p class="empty">No steps recorded.</p>`}</section>
+    ${c.refusals.length ? `<section class="panel" aria-labelledby="ref-h"><div class="panel-head"><h2 id="ref-h">Refused</h2></div><ul class="timeline">${c.refusals.map((r) => `<li><span class="t">${clock(r.occurred_at)}</span><span class="dot fail"></span><span>${capKey(r.capability)} by an ${r.actor_kind} · <span class="cell-sub">${esc(r.failure)}</span></span></li>`).join("")}</ul></section>` : ""}
+    ${c.items.length ? `<section class="panel" aria-labelledby="ci-h"><div class="panel-head"><h2 id="ci-h">Inbox items</h2></div><div class="table-wrap"><table><tbody>${c.items.map((i) => `<tr class="link-row" data-href="#item-${i.id}"><td>${kindBadge(i.kind)}</td><td class="cell-title">${esc(i.title)}</td><td>${esc(i.waiting_on)}</td><td>${i.state === "open" ? (i.overdue ? `<span class="overdue">overdue</span>` : when(i.deadline)) : esc(i.state)}</td></tr>`).join("")}</tbody></table></div></section>` : ""}
+    <div class="note">A step on a record you cannot read shows as <code>supplier:(not visible to you)</code>: you see that something happened, never what. Show the string as it comes; don't hide the row or guess at it. Try <code>invoice:4512</code>.</div>
+  </div>`;
+}
+
+// ── wiring ──────────────────────────────────────────────────────────
+function wire(h) {
+  $$("tr[data-href]").forEach((tr) => tr.addEventListener("click", (e) => { if (!e.target.closest("a,button")) location.hash = tr.dataset.href; }));
+  $$("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go)));
+  const alert = $("#page-alert");
+  if (h.startsWith("item-")) wireItem(h.slice(5), alert);
+  if (h === "chart") wireChart(alert);
+  if (h === "agents" && $("#new-agent")) $("#new-agent").onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>New agent seat</h2><p>Give it a name. Next, you tell it what to do in a short conversation.</p></div>
+    <div class="dlg-body"><label class="field" for="na-title"><span>Title</span><input class="input" id="na-title" placeholder="e.g. AP Reminders"></label><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="na-go">Create</button></div></form>`, (d) => {
+    $("#na-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.createAgent($("#na-title", d).value), $("#dlg-alert", d), (r) => { d.close(); location.hash = "#setup-" + r.id; toast("Agent seat created — now tell it what to do"); }); };
+  });
+  if (h.startsWith("agent-")) wireAgent(h.slice(6), alert);
+  if (h.startsWith("setup-")) wireSetup(h.slice(6));
+  if (h.startsWith("change-")) wireSetup(h.slice(7));
+  if (h === "spend") $$("[data-period]").forEach((b) => (b.onclick = () => { spendPeriod = b.dataset.period; render(); }));
+  if (h === "process") { if (libsReady()) drawProcess(); else $("#pm-canvas").innerHTML = `<p class="empty">The layout library did not load. The table below lists every connection.</p>`; }
+  if (h === "process") $("#open-case").onclick = () => (location.hash = "#case-" + encodeURIComponent($("#case-q").value.trim()));
+}
+function wireItem(id, alert) {
+  const it = api.item(id), cur = it.proposals[it.proposals.length - 1];
+  const seen = () => seenVersion[id];
+  const ok = (r) => toast(r.escalated ? "Approved — you cannot do this yourself, so it went to the seat above" : r.state === "approved" ? `Version ${r.version} ran as you` : `Item ${r.state.replace("_", " ")}`);
+  if ($("#show-latest")) $("#show-latest").onclick = () => { seenVersion[id] = cur.version; render(); };
+  if ($("#approve")) $("#approve").onclick = () => attempt(() => api.decide(id, "approve", seen()), alert, ok);
+  if ($("#reject")) $("#reject").onclick = () => attempt(() => api.decide(id, "reject"), alert, ok);
+  if ($("#takeover")) $("#takeover").onclick = () => attempt(() => api.decide(id, "take_over"), alert, ok);
+  if ($("#sim-revise")) $("#sim-revise").onclick = () => { api.agentRevises(id); render(); toast("The agent sent version " + (cur.version + 1)); };
+  if ($("#send")) $("#send").onclick = () => attempt(() => api.message(id, $("#reply").value, seen() ?? null), alert, (r) => {
+    toast(r.verdict == null ? "Sent" : r.stale ? "Sent — it approved an older version, so nothing ran" : r.state === "approved" ? "Your message approved it; it ran as you" : r.verdict === "reject" ? "Your message rejected it" : "Sent");
+  });
+  if ($("#correct")) $("#correct").onclick = () => {
+    const p = it.proposals.find((x) => x.version === seen());
+    dialog(`<form method="dialog"><div class="dlg-head"><h2>Correct version ${p.version}</h2><p>Your corrected call becomes version ${cur.version + 1} and runs as you.</p></div>
+      <div class="dlg-body">${Object.entries(p.arguments).map(([k, v]) => `<label class="field" for="arg-${k}"><span class="mono">${esc(k)}</span><input class="input" id="arg-${k}" data-arg="${k}" data-num="${typeof v === "number"}" value="${esc(v)}"></label>`).join("")}
+        <label class="field" for="c-note"><span>Note for the agent</span><input class="input" id="c-note" placeholder="Why you changed it"></label><div id="dlg-alert"></div></div>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="c-go">Run corrected call</button></div></form>`, (d) => {
+      $("#c-go", d).onclick = (e) => { e.preventDefault(); const args = Object.fromEntries($$("[data-arg]", d).map((i) => [i.dataset.arg, i.dataset.num === "true" ? Number(i.value) : i.value]));
+        attempt(() => api.decide(id, "correct", p.version, args, $("#c-note", d).value), $("#dlg-alert", d), (r) => { d.close(); ok(r); }); };
+    });
+  };
+}
+function wireAgent(id, alert) {
+  const a = api.agent(id), done = (t) => () => toast(t);
+  $$("[data-revoke]").forEach((b) => (b.onclick = () => attempt(() => api.revoke(id, b.dataset.revoke), alert, done(`${b.dataset.revoke} revoked`))));
+  $$("[data-preauth]").forEach((c) => (c.onchange = () => attempt(() => api.preauthorize(id, c.dataset.preauth, c.checked), alert, done(c.checked ? "It no longer asks first, within its limit" : "It asks first again"))));
+  $$("[data-unsub]").forEach((b) => (b.onclick = () => attempt(() => api.unsubscribe(id, b.dataset.unsub), alert, done("It stops working on that event"))));
+  if ($("#delegate")) $("#delegate").onclick = () => {
+    let picked = null;
+    dialog(`<form method="dialog"><div class="dlg-head"><h2>Delegate a capability</h2><p>From what ${esc(pos(a.reports_to).title)} holds. It stays yours too.</p></div>
+      <div class="dlg-body"><div class="pick-list" role="listbox" aria-label="Capabilities">${a.delegable.map((k) => `<button class="pick" type="button" role="option" aria-selected="false" data-k="${k}">${capKey(k)}${riskBadge(k)}<span class="desc">${esc(CAPS[k][1])}${CAPS[k][0] === "irreversible" ? " A person confirms every use." : CAPS[k][0] === "external" ? " A person confirms each use unless you pre-authorize it." : ""}</span></button>`).join("") || `<p class="empty">Nothing left to delegate.</p>`}</div><div id="dlg-alert"></div></div>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="dg-go" disabled>Delegate</button></div></form>`, (d) => {
+      $$("[data-k]", d).forEach((x) => (x.onclick = () => { picked = x.dataset.k; $$("[data-k]", d).forEach((y) => y.setAttribute("aria-selected", y === x)); $("#dg-go", d).disabled = false; }));
+      $("#dg-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.delegate(id, picked), $("#dlg-alert", d), () => { d.close(); toast(`${picked} delegated`); }); };
+    });
+  };
+  $$("[data-limit]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.limit, cur = db.agents[id].delegated[k];
+    dialog(`<form method="dialog"><div class="dlg-head"><h2>Limit ${esc(k)}</h2><p>Within the limit it acts alone; beyond it, the case comes to you.</p></div>
+      <div class="dlg-body"><label class="field" for="lm-s"><span>In plain words</span><input class="input" id="lm-s" value="${esc(cur.description || "")}" placeholder="Runs of up to 25,000"><span class="help">This is what everyone sees: here, on the process map and in the inbox.</span></label>
+        <label class="field" for="lm-x"><span>Expression</span><input class="input mono" id="lm-x" value="${esc(cur.condition || "")}" placeholder="args.total <= 25000"><span class="help">What runs. <code>args</code> is the call, <code>day</code>/<code>week</code>/<code>month</code> the ledger totals, <code>facts</code> the project's declared facts.</span></label>
+        <div class="note">A person approves both together. The template accepts an expression a person wrote and approved; an assistant that drafts it from the sentence is a later, project-level addition.</div><div id="dlg-alert"></div></div>
+      <div class="dlg-foot">${cur.condition ? `<button class="btn danger" type="button" id="lm-clear">Remove limit</button>` : ""}<button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="lm-go">Save</button></div></form>`, (d) => {
+      $("#lm-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.setCondition(id, k, $("#lm-x", d).value, $("#lm-s", d).value), $("#dlg-alert", d), () => { d.close(); toast("Limit saved"); }); };
+      if ($("#lm-clear", d)) $("#lm-clear", d).onclick = () => attempt(() => api.setCondition(id, k, null, null), $("#dlg-alert", d), () => { d.close(); toast("Limit removed — it acts alone on every call"); });
+    });
+  }));
+  if ($("#subscribe")) $("#subscribe").onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>Work on an event</h2><p>The event wakes ${esc(a.title)}; it then reads the record and acts within what it may do.</p></div>
+    <div class="dlg-body"><label class="field" for="sb-e"><span>Event</span><select class="select" id="sb-e">${a.subscribable.map((e) => `<option value="${e}">${esc(e)} — ${esc(EVENT_WORDS(e))}</option>`).join("")}</select>${a.subscribable.length ? "" : `<span class="help">Nothing it could hear yet: delegate a read capability first.</span>`}</label>
+      <div class="grid2"><label class="field" for="sb-fs"><span>Only when (plain words, optional)</span><input class="input" id="sb-fs" placeholder="Over 10,000"></label><label class="field" for="sb-f"><span>Filter expression</span><input class="input mono" id="sb-f" placeholder="body.total > 10000"></label></div>
+      <div class="grid2"><label class="field" for="sb-p"><span>Safety sweep</span><select class="select" id="sb-p"><option value="">None</option>${a.piles.map((p) => `<option value="${p.name}">${esc(p.name)}</option>`).join("")}</select><span class="help">Re-wakes it for records an event missed.</span></label>
+        <label class="field" for="sb-h"><span>Stuck after (hours)</span><input class="input" id="sb-h" type="number" min="1" placeholder="24"></label></div><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="sb-go" ${a.subscribable.length ? "" : "disabled"}>Add</button></div></form>`, (d) => {
+    $("#sb-go", d).onclick = (e) => { e.preventDefault(); const hrs = $("#sb-h", d).value;
+      attempt(() => api.subscribe(id, { event_key: $("#sb-e", d).value, filter: $("#sb-f", d).value.trim() || null, filter_description: $("#sb-fs", d).value, pile: $("#sb-p", d).value || null, stuck_after_hours: hrs ? Number(hrs) : null }), $("#dlg-alert", d), () => { d.close(); toast("It now works on that event"); }); };
+  });
+  const budgetDlg = (metric = "", period = "month") => {
+    const b = a.budgets.find((x) => x.metric === metric && x.period === period);
+    dialog(`<form method="dialog"><div class="dlg-head"><h2>${b ? "Change budget" : "Add budget"}</h2><p>Counted in the ledger from what its capabilities declare.</p></div>
+      <div class="dlg-body"><div class="grid2"><label class="field" for="bg-m"><span>Metric</span><input class="input mono" id="bg-m" value="${esc(metric)}" placeholder="messages_sent" ${b ? "readonly" : ""}></label>
+        <label class="field" for="bg-p"><span>Per</span><select class="select" id="bg-p" ${b ? "disabled" : ""}>${["day", "week", "month"].map((p) => `<option ${p === period ? "selected" : ""}>${p}</option>`).join("")}</select></label></div>
+        <div class="grid2"><label class="field" for="bg-c"><span>Cap</span><input class="input" id="bg-c" type="number" value="${b ? b.cap : ""}"></label><label class="field" for="bg-w"><span>Warn at (%)</span><input class="input" id="bg-w" type="number" value="${b ? Math.round(b.warn_at * 100) : 80}"></label></div><div id="dlg-alert"></div></div>
+      <div class="dlg-foot">${b ? `<button class="btn danger" type="button" id="bg-clear">Remove</button>` : ""}<button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="bg-go">Save</button></div></form>`, (d) => {
+      $("#bg-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.setBudget(id, $("#bg-m", d).value.trim(), $("#bg-p", d).value, Number($("#bg-c", d).value), Number($("#bg-w", d).value) / 100), $("#dlg-alert", d), () => { d.close(); toast("Budget saved"); }); };
+      if ($("#bg-clear", d)) $("#bg-clear", d).onclick = () => attempt(() => api.setBudget(id, metric, period, null), $("#dlg-alert", d), () => { d.close(); toast("Budget removed"); });
+    });
+  };
+  if ($("#add-budget")) $("#add-budget").onclick = () => budgetDlg();
+  $$("[data-budget]").forEach((b) => (b.onclick = () => { const [m, p] = b.dataset.budget.split("|"); budgetDlg(m, p); }));
+  if ($("#deadline")) $("#deadline").onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>Item deadline</h2><p>How long its items wait for ${esc(pos(a.reports_to).title)} before moving to the seat above.</p></div>
+    <div class="dlg-body"><label class="field" for="dl-h"><span>Hours</span><input class="input" id="dl-h" type="number" value="${a.deadline}"></label><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="dl-go">Save</button></div></form>`, (d) => {
+    $("#dl-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.setDeadline(id, Number($("#dl-h", d).value)), $("#dlg-alert", d), () => { d.close(); toast("Deadline saved"); }); };
+  });
+  if ($("#retire")) $("#retire").onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>Retire ${esc(a.title)}?</h2><p>It stops working and holds nothing from now on. Its history, delegations and items stay, for whoever answers for it.</p></div>
+    <div class="dlg-body"><div id="dlg-alert"></div></div><div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn danger" type="submit" id="rt-go">Retire</button></div></form>`, (d) => {
+    $("#rt-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.retireAgent(id), $("#dlg-alert", d), () => { d.close(); location.hash = "#agents"; toast("Agent seat retired"); }); };
+  });
+  if ($("#move")) $("#move").onclick = () => dialog(`<form method="dialog"><div class="dlg-head"><h2>Move ${esc(a.title)}</h2><p>It will report to another human seat. What that seat does not hold is revoked.</p></div>
+    <div class="dlg-body"><label class="field" for="mv-to"><span>Report to</span><select class="select" id="mv-to"><option value="">Choose a seat…</option>${db.positions.filter((p) => p.seat_type === "human" && !p.retired_at && p.id !== a.reports_to).map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join("")}</select></label>
+      <div id="mv-preview"></div><div id="dlg-alert"></div></div>
+    <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="mv-go" disabled>Move</button></div></form>`, (d) => {
+    $("#mv-to", d).onchange = () => {
+      $("#dlg-alert", d).innerHTML = ""; $("#mv-preview", d).innerHTML = ""; $("#mv-go", d).disabled = true;
+      if (!$("#mv-to", d).value) return;
+      try {
+        const p = api.movePreview(id, $("#mv-to", d).value);
+        $("#mv-preview", d).innerHTML = p.would_lose.length ? `<div class="banner"><span>Moving revokes <strong>${p.would_lose.length}</strong>: ${p.would_lose.map((k) => `<span class="chip">${esc(k)}</span>`).join(" ")}. ${esc(pos(p.reports_to).title)} does not hold ${p.would_lose.length > 1 ? "them" : "it"}.</span></div>` : `<p class="hint">It keeps everything it has.</p>`;
+        $("#mv-preview", d).insertAdjacentHTML("beforeend", `<div class="note">The preview is <code>GET /move-preview</code>. Open items it raised stay with the seat they were addressed to; only new ones go to the new seat.</div>`);
+        $("#mv-go", d).disabled = false; $("#mv-go", d).textContent = p.would_lose.length ? `Move and revoke ${p.would_lose.length}` : "Move";
+      } catch (err) { if (!(err instanceof ApiError)) throw err; $("#dlg-alert", d).innerHTML = refusalHtml(err); }
+    };
+    $("#mv-go", d).onclick = (e) => { e.preventDefault(); attempt(() => api.move(id, $("#mv-to", d).value), $("#dlg-alert", d), (r) => { d.close(); toast(r.lost.length ? `Moved; revoked ${r.lost.join(", ")}` : "Moved"); }); };
+  });
+}
+
+// ── prototype controls ──────────────────────────────────────────────
+$("#viewer").onchange = (e) => { viewer = e.target.value; seenVersion = {}; ocSelected = null; pmSelected = null; ocRows = []; if (location.hash !== "#inbox") location.hash = "#inbox"; else render(); };
+$("#classifier").onchange = (e) => { classifierOn = e.target.checked; render(); };
+$("#notes-toggle").onchange = (e) => document.body.classList.toggle("notes", e.target.checked);
+$("#reset").onclick = () => { db = seed(); tokens.alice = null; tokens.fiona = "fm"; seenVersion = {}; showRetired = false; ocSelected = null; pmSelected = null; ocRows = []; toast("Data reset"); render(); };
+document.body.classList.add("notes");
+window.addEventListener("hashchange", render);
+render();
+})();
+</script>
+
+</body></html>

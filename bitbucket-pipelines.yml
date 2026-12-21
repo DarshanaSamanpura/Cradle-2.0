@@ -1,0 +1,91 @@
+# Cradle Core CI — the gate on every push and pull request, then the Luthen HQ
+# delivery-status sync (plus, in the real Cradle Core repo only, the release
+# announce step).
+#
+# The gate (readiness Phase A, Major Task 6) runs what `make check` runs: ruff,
+# mypy, bandit, the AGENT.md and decision-numbering checks, frontend types /
+# lint / tests, the backend suite (PostgreSQL through testcontainers, hence the
+# docker service) and the hardening audit — where a scan that cannot run fails,
+# because CI sets CI=true. The HQ steps below it are unchanged: they run
+# backend/scripts/*.py, which are deliberately stdlib-only, on a bare Python
+# image.
+#
+# Blocks between `cradle-core-only` marker lines are template-only: Luthen HQ's
+# provisioning strips them (agent/provisioning/seed_repo.py in the Luthen HQ
+# repo) when it seeds a new project repo, so a project never inherits the
+# release announce step. Do not rename the marker lines — provisioning matches
+# them exactly. A hand-cloned fork can delete those blocks itself.
+#
+# Repository variables this file reads (Repository settings → Pipelines →
+# Repository variables — mark the key/secret ones "Secured"):
+#   LUTHEN_HQ_URL              e.g. https://hq.luthen.ai
+#   LUTHEN_HQ_KEY               per-project bearer key — DT-sync step
+#   FABRIC_STRATEGY             optional; the audit checks per-user unless set
+# >>> cradle-core-only
+#   CRADLE_CORE_HQ_KEY_ID        system key id — announce step, real Cradle Core repo only
+#   CRADLE_CORE_HQ_KEY_SECRET    system key secret — announce step, real Cradle Core repo only
+#                                (set these on the cradle repo only, never at workspace level)
+# <<< cradle-core-only
+
+image: python:3.12
+
+definitions:
+  services:
+    docker:
+      memory: 2048
+  steps:
+    - step: &gate
+        name: Gate — lint, types, security, tests, audit
+        size: 2x
+        services:
+          - docker
+        caches:
+          - pip
+          - node
+        script:
+          # Bitbucket's docker service cannot run testcontainers' Ryuk reaper.
+          - export TESTCONTAINERS_RYUK_DISABLED=true
+          - curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs
+          - pip install uv
+          - uv sync --directory backend --python 3.12 --extra dev
+          - (cd frontend && npm ci)
+          - (cd backend && .venv/bin/python -m ruff check agent tests scripts)
+          - (cd backend && .venv/bin/python -m mypy agent scripts)
+          - (cd backend && .venv/bin/python -m bandit -q -c pyproject.toml -r agent)
+          - backend/.venv/bin/python backend/scripts/audit_agent_md.py
+          - backend/.venv/bin/python backend/scripts/audit_decisions.py
+          - (cd frontend && npx tsc -b && npx eslint . && npx vitest run)
+          - (cd backend && .venv/bin/python -m pytest)
+          - FABRIC_STRATEGY=${FABRIC_STRATEGY:-per-user} backend/.venv/bin/python backend/scripts/audit_hardening.py
+          # The production image must build and start: it once could not (Task 7).
+          - docker build -t cradle-backend:ci backend
+          - docker run --rm -e FABRIC_STRATEGY=single cradle-backend:ci python -c "import agent.server"
+    - step: &dt-sync
+        name: Report delivery status to Luthen HQ
+        script:
+          - python backend/scripts/hq_report.py --strict
+
+# The gate and the HQ sync run side by side: the sync is a reporting side effect
+# and must report even when the gate fails. On main the release is announced only
+# after both have passed.
+pipelines:
+  default:
+    - parallel:
+        - step: *gate
+        - step: *dt-sync
+
+  pull-requests:
+    '**':
+      - step: *gate
+
+  branches:
+    main:
+      - parallel:
+          - step: *gate
+          - step: *dt-sync
+# >>> cradle-core-only
+      - step:
+          name: Announce Cradle Core release to Luthen HQ
+          script:
+            - python backend/scripts/announce_to_hq.py
+# <<< cradle-core-only

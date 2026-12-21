@@ -1,0 +1,272 @@
+{
+  "key": "adult_care",
+  "name": "Adult care provider",
+  "version": 2,
+  "description": "A provider running several residential care homes: operations and the homes themselves, quality and compliance, finance (accounts payable, payroll, funding and billing) and people. Agent seats take intake, matching, chasing and watching work; every decision about a resident, a payment or a person stays with a human seat.",
+  "positions": [
+    {
+      "key": "chief_executive",
+      "title": "Chief Executive",
+      "description": "Runs the organization and answers to the board and the regulator for the quality and safety of care.",
+      "reports_to": null,
+      "responsibilities": [
+        "Sets direction and approves the annual budget",
+        "Final escalation point for anything the directors cannot settle"
+      ],
+      "groups": ["executive"]
+    },
+    {
+      "key": "operations_director",
+      "title": "Operations Director",
+      "description": "Runs the care homes day to day and answers for occupancy, staffing levels and the experience of residents and families.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Oversees the care home managers",
+        "Approves admissions policy and staffing levels across homes"
+      ],
+      "groups": ["operations_management"]
+    },
+    {
+      "key": "care_home_manager",
+      "title": "Care Home Manager",
+      "description": "The registered manager of one care home, accountable for the care delivered there. Import this branch once per home.",
+      "reports_to": "operations_director",
+      "responsibilities": [
+        "Admissions, care plans and residents' records for the home",
+        "Rota, agency cover and the home's local purchasing"
+      ],
+      "groups": ["care_home_management", "care_records"]
+    },
+    {
+      "key": "deputy_manager",
+      "title": "Deputy Manager",
+      "description": "Runs the home's shifts and covers for the manager.",
+      "reports_to": "care_home_manager",
+      "responsibilities": [
+        "Leads shift handovers and the care team leads",
+        "Signs off care plan reviews"
+      ],
+      "groups": ["care_records"]
+    },
+    {
+      "key": "rota_coordination",
+      "title": "Rota Coordination",
+      "description": "Keeps every shift covered: finds gaps in the rota, asks available staff and agencies to fill them, and tells the manager what it could not fill.",
+      "reports_to": "care_home_manager",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Detects unfilled shifts against the home's minimum staffing levels",
+        "Offers open shifts to available staff, then to approved agencies",
+        "Raises an inbox item for any shift still open a day before it starts"
+      ]
+    },
+    {
+      "key": "care_plan_watch",
+      "title": "Care Plan Watch",
+      "description": "Watches care plans, assessments and medication reviews for due dates, and reminds the people responsible before anything lapses.",
+      "reports_to": "care_home_manager",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Tracks review dates for care plans, risk assessments and medication",
+        "Reminds the responsible carer, then the deputy, as a date approaches",
+        "Never edits a care plan itself"
+      ]
+    },
+    {
+      "key": "enquiries_desk",
+      "title": "Enquiries Desk",
+      "description": "Answers families and prospective residents by phone and email: availability, visiting, fees in general terms, and booking a visit.",
+      "reports_to": "operations_director",
+      "seat_type": "agent",
+      "pattern": "answering_and_acting",
+      "responsibilities": [
+        "Answers general questions and books visits",
+        "Passes anything about a named resident's care to the home's manager",
+        "Never discusses an individual resident's health or fees"
+      ]
+    },
+    {
+      "key": "quality_lead",
+      "title": "Quality and Compliance Lead",
+      "description": "Answers for inspections, audits, incident reporting and staff training compliance across all homes.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Runs internal audits and prepares for inspections",
+        "Reviews incidents and safeguarding concerns"
+      ],
+      "groups": ["quality_and_compliance"]
+    },
+    {
+      "key": "compliance_watch",
+      "title": "Compliance Watch",
+      "description": "Watches training records, registrations and incident follow-ups, and alerts the quality lead before anything falls out of compliance.",
+      "reports_to": "quality_lead",
+      "seat_type": "agent",
+      "pattern": "watch_and_alert",
+      "responsibilities": [
+        "Tracks mandatory training and certificate expiry per staff member",
+        "Flags incidents whose follow-up actions are overdue",
+        "Prepares the evidence list ahead of an inspection"
+      ]
+    },
+    {
+      "key": "finance_manager",
+      "title": "Finance Manager",
+      "description": "Runs finance and answers for the accuracy of the books, payments and cash.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Month-end close and management accounts",
+        "Approves payment runs above the accountants' limits"
+      ],
+      "groups": ["finance_management"]
+    },
+    {
+      "key": "ap_accountant",
+      "title": "AP Accountant",
+      "description": "Answers for supplier invoices from arrival to payment: accurate, approved, paid on time and never twice.",
+      "reports_to": "finance_manager",
+      "responsibilities": [
+        "Decides exceptions the AP agents escalate",
+        "Releases payment runs"
+      ],
+      "groups": ["ap_staff"]
+    },
+    {
+      "key": "ap_intake",
+      "title": "AP Intake",
+      "description": "Reads supplier invoices as they arrive, checks them, files them and opens a case for each.",
+      "reports_to": "ap_accountant",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Reads invoices from the AP mailbox and supplier portals",
+        "Files each with its supplier, home and purchase order where known",
+        "Sends unreadable, suspicious or possibly duplicate invoices to the AP Accountant"
+      ]
+    },
+    {
+      "key": "ap_matching",
+      "title": "AP Matching",
+      "description": "Matches each filed invoice to its purchase order and delivery, within the business tolerance.",
+      "reports_to": "ap_accountant",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches invoice, purchase order and delivery note",
+        "Sends differences outside tolerance to the AP Accountant with a recommendation",
+        "Remembers why past exceptions were accepted"
+      ]
+    },
+    {
+      "key": "ap_chasing",
+      "title": "AP Chasing",
+      "description": "Chases missing purchase orders, delivery notes and credit notes from suppliers and from the homes.",
+      "reports_to": "ap_accountant",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Emails suppliers on record and the requesting home for what is missing",
+        "Follows up on a schedule and records every reply on the case",
+        "Hands back to the AP Accountant what is still stalled after its attempts"
+      ]
+    },
+    {
+      "key": "ap_payment_preparation",
+      "title": "AP Payment Preparation",
+      "description": "Prepares the weekly payment run from matched, approved invoices. Never releases it.",
+      "reports_to": "ap_accountant",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Builds the payment run within its limits",
+        "Leaves releasing the run to the AP Accountant"
+      ]
+    },
+    {
+      "key": "payroll_officer",
+      "title": "Payroll Officer",
+      "description": "Runs payroll for care staff, including overtime, sleep-ins and agency recharges.",
+      "reports_to": "finance_manager",
+      "responsibilities": [
+        "Approves the payroll for each period",
+        "Settles pay queries the reconciliation agent cannot"
+      ],
+      "groups": ["payroll"]
+    },
+    {
+      "key": "timesheet_reconciliation",
+      "title": "Timesheet Reconciliation",
+      "description": "Reconciles worked shifts against the rota and timesheets before payroll, and lists every difference.",
+      "reports_to": "payroll_officer",
+      "seat_type": "agent",
+      "pattern": "match_and_reconcile",
+      "responsibilities": [
+        "Matches clock-ins, timesheets and the rota per shift",
+        "Lists missing, duplicate or unapproved hours for the Payroll Officer"
+      ]
+    },
+    {
+      "key": "funding_officer",
+      "title": "Funding and Billing Officer",
+      "description": "Bills residents, families and funding bodies, and answers for what the organization is owed.",
+      "reports_to": "finance_manager",
+      "responsibilities": [
+        "Raises fee invoices and funding claims",
+        "Agrees payment plans and decides on write-offs within policy"
+      ],
+      "groups": ["billing"]
+    },
+    {
+      "key": "funding_chasing",
+      "title": "Funding and Fees Chasing",
+      "description": "Chases overdue funding claims and fee invoices, politely and on a schedule.",
+      "reports_to": "funding_officer",
+      "seat_type": "agent",
+      "pattern": "chase_and_coordinate",
+      "responsibilities": [
+        "Sends reminders on overdue claims and invoices",
+        "Records promises to pay and follows up when they lapse",
+        "Hands sensitive family conversations to the Funding and Billing Officer"
+      ]
+    },
+    {
+      "key": "hr_manager",
+      "title": "HR Manager",
+      "description": "Answers for recruitment, right-to-work and background checks, contracts and staff relations.",
+      "reports_to": "chief_executive",
+      "responsibilities": [
+        "Approves hires and contract changes",
+        "Handles disciplinary and grievance matters"
+      ],
+      "groups": ["people_management"]
+    },
+    {
+      "key": "applicant_intake",
+      "title": "Applicant Intake",
+      "description": "Receives job applications, checks they are complete and schedules interviews with the homes.",
+      "reports_to": "hr_manager",
+      "seat_type": "agent",
+      "pattern": "intake_and_triage",
+      "responsibilities": [
+        "Acknowledges applications and asks for missing documents",
+        "Schedules interviews in the home managers' calendars",
+        "Never decides whether an applicant is suitable"
+      ]
+    },
+    {
+      "key": "system_administrator",
+      "title": "System Administrator",
+      "description": "Runs the system for the adult care provider: who may sign in and what each group may do, the organization chart and its agents, and the system agents beneath this seat.",
+      "reports_to": "chief_executive",
+      "system_administrator": true,
+      "responsibilities": [
+        "Invites people and keeps groups and access up to date",
+        "Keeps the chart and its agent seats in order",
+        "Supervises the system agents, including the Screen Assistant"
+      ],
+      "groups": ["system_administration"]
+    }
+  ]
+}
