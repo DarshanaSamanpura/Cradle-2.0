@@ -17,6 +17,8 @@ Claude Code to reconcile it against the codebase is the supported upgrade path â
 - **Added:** a documentation site built with MkDocs Material from `docs/` and published to
   GitHub Pages (`mkdocs.yml`, `website/`, `.github/workflows/pages.yml`). The workflow runs only
   in the Cradle repository; a project made from Cradle may delete these three.
+- **Added:** the book, *Architecting AI-Native Business Applications with Cradle 2*, as a free
+  PDF on the site (`website/assets/cradle-2-architecture.pdf`), with its book page.
 - **Upgrade:** nothing to do in an existing project.
 
 ## [2.4.0] - 2026-11-05
