@@ -98,8 +98,9 @@ claude
 
 - `MODEL` and the matching provider key (for example `ANTHROPIC_API_KEY`). Until a key
   is set, chat runs on a built-in echo handler, so the app works without a model.
-- `HIPPODB_URL` and `HIPPODB_API_KEY` — the HippoDb memory engine. The hosted engine
-  needs an API key; a local engine does not.
+- `HIPPODB_URL` and `HIPPODB_API_KEY` — the HippoDb memory engine. The hosted engine,
+  `https://hypoapi.luthen.ai` (already set in `.env.example`), needs an API key:
+  **request one from Luthen.ai at <https://luthen.ai>**. A local engine needs no key.
 
 ## Running the app
 
