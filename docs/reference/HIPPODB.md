@@ -14,6 +14,19 @@ to ground its responses and writes back into it as conversations happen.
 domain, written by the developer. Everything past seed time grows
 through use.
 
+## Getting access
+
+Your agent reaches HippoDb through two settings in `backend/.env`:
+
+- `HIPPODB_URL` — the engine. `.env.example` points at the hosted engine,
+  `https://hypoapi.luthen.ai`.
+- `HIPPODB_API_KEY` — the hosted engine refuses every call without one.
+  **To get a key, email [dev@behaviol.com](mailto:dev@behaviol.com).**
+  A local engine needs no key.
+
+Until memory is reachable, the app still runs: with no model key set, chat answers
+through the built-in echo handler, so you can build and test the screens first.
+
 ## The five primitives
 
 | Primitive | Lives in `agent/seed/` as | What it represents |
@@ -247,8 +260,8 @@ a document — is remembered here as usual.
 
 - **The SDK** that talks to the engine: [`hippodb-agent-sdk` on PyPI](https://pypi.org/project/hippodb-agent-sdk/)
 - **The engine itself** (HippoDb, the Java service listening on port 7700) is
-  maintained outside this template — ask your team for its source location
-  if you need to go deeper than the SDK's public surface.
+  maintained outside this template. For an API key to the hosted engine, or
+  questions about the engine, email [dev@behaviol.com](mailto:dev@behaviol.com).
 
 ## Quick reference for Claude Code
 

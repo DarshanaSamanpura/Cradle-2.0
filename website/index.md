@@ -27,6 +27,13 @@ and memory that learns (the HippoDb fabric).
   see the [HippoDb primer](docs/reference/HIPPODB.md).
 - **A web UI out of the box**, tests at 80% coverage, and static analysis on every change.
 
+## What you need
+
+Git, Node.js 20, Docker and [Claude Code](https://claude.com/claude-code) — the
+[quickstart](readme.md#quickstart) has the steps. For your agents to think and remember
+you also need a model provider key (for example Anthropic) and a **HippoDb API key**:
+email [dev@behaviol.com](mailto:dev@behaviol.com) to get one.
+
 ## The book
 
 *Architecting AI-Native Business Applications with Cradle 2* explains the

@@ -122,12 +122,17 @@ The backend is on `EchoHandler`: no LLM provider key is set in `backend/.env`, o
 HippoDb unreachable, chat answers with an error or "taking longer than expected"
 instead — check HippoDb as below.
 
-Check `HIPPODB_URL` in `backend/.env` — it must be reachable:
+Check `HIPPODB_URL` and `HIPPODB_API_KEY` in `backend/.env` — the engine must be
+reachable, and the hosted engine refuses every call without a key (HTTP 401):
 
 ```bash
-# Quick connectivity check (replace with your actual URL if different)
-curl -sf "$(grep HIPPODB_URL backend/.env | cut -d= -f2)/health" && echo "OK" || echo "UNREACHABLE"
+# Quick connectivity check: 200 = OK, 401 = missing or wrong key, 000 = unreachable
+curl -s -o /dev/null -w "%{http_code}\n" \
+  -H "Authorization: Bearer $(grep '^HIPPODB_API_KEY=' backend/.env | cut -d= -f2)" \
+  "$(grep '^HIPPODB_URL=' backend/.env | cut -d= -f2)/health"
 ```
+
+No key yet? Email [dev@behaviol.com](mailto:dev@behaviol.com) for one.
 
 If HippoDb is intentionally not running (early dev / EchoHandler-only testing),
 the echo behaviour is expected — the agent still works end-to-end for UI testing.
